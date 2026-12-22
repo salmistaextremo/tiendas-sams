@@ -287,16 +287,16 @@
   .pv-zoom-btn{ position:absolute; right:12px; bottom:12px; z-index:12; width:40px; height:40px; border-radius:50%; background:rgba(17,17,17,.78); color:#fff; display:grid; place-items:center; box-shadow:0 3px 14px rgba(0,0,0,.22); backdrop-filter:blur(6px); transition:transform .2s,background .2s; }
   .pv-zoom-btn:hover{ background:#111; transform:scale(1.06); }
   .pv-zoom-btn svg{ width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; }
-  .product-quickview .detail-info{ padding:24px 26px; display:flex; flex-direction:column; align-items:flex-end; text-align:right; justify-content:flex-start; gap:14px; }
+  .product-quickview .detail-info{ padding:24px 26px; display:flex; flex-direction:column; align-items:flex-start; text-align:left; justify-content:flex-start; gap:14px; }
   .pv-category{ display:inline-flex; align-items:center; justify-content:center; padding:7px 14px; border-radius:999px; background:var(--accent); color:#111; font-size:11px; line-height:1; font-weight:800; letter-spacing:.9px; text-transform:uppercase; }
   .product-quickview .detail-info h3{ font-size:25px; line-height:1.15; margin:0; font-weight:800; letter-spacing:-.5px; }
   .pv-price-row{ display:block; margin:0; }
   .pv-price-row .dprice{ font-size:34px; line-height:1.05; letter-spacing:-1px; }
   .pv-availability{ font-size:13px; color:var(--muted); margin:0; }
-  .product-quickview .sizes{ gap:8px; margin:0; justify-content:flex-end; }
+  .product-quickview .sizes{ gap:8px; margin:0; width:100%; justify-content:center; }
   .product-quickview .s-opt{ min-width:44px; padding:9px 13px; border-radius:10px; font-size:13px; line-height:1.15; }
-  .pv-note-label{ font-size:12px; font-weight:500; color:var(--muted); margin:0; }
-  .product-quickview textarea.notes-input{ min-height:0; height:44px; padding:10px 12px; margin:0; border-radius:10px; font-size:13px; line-height:1.35; resize:none; text-align:right; }
+  .pv-note-label{ width:100%; text-align:center; font-size:12px; font-weight:500; color:var(--muted); margin:0; }
+  .product-quickview textarea.notes-input{ min-height:0; height:44px; padding:10px 12px; margin:0; border-radius:10px; font-size:13px; line-height:1.35; resize:none; text-align:center; }
   .pv-actions{ display:flex; align-items:center; justify-content:center; width:100%; margin:0; }
   .product-quickview .qty{ padding:8px 12px; gap:14px; height:56px; background:#f3f1ec; border:1px solid var(--border); border-radius:999px; }
   .product-quickview .qty button{ width:36px; height:36px; padding:0; border:none; border-radius:50%; background:#111; color:#fff; font-size:20px; line-height:1; display:grid; place-items:center; }
