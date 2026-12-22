@@ -1,9 +1,9 @@
 /**
  * Tiendas Sam's — Service Worker
- * Versión: v7 (2026-12) - Inicio instalable (PWA) y caché de seguridad
+ * Versión: v8 (2026-12) - Instalación desde el diálogo nativo y caché de seguridad
  */
 
-const CACHE_NAME = 'tiendas-sams-v7';
+const CACHE_NAME = 'tiendas-sams-v8';
 
 const PRECACHE_ASSETS = [
   '/',
