@@ -814,10 +814,24 @@ async function renderGiftCards() {
 
 async function viewReceipt(fileName) {
   if(!fileName) return showToast("No hay comprobante.", 'error');
-  if(fileName.startsWith('http')) { window.open(fileName, '_blank'); return; }
-  const { data, error } = await supabaseClient.storage.from('receipts').createSignedUrl(fileName, 3600);
-  if(error) return showToast("Error al cargar comprobante: " + error.message, 'error');
-  window.open(data.signedUrl, '_blank');
+  // Abrir la pestaña dentro del gesto del usuario evita que el navegador
+  // bloquee la ventana emergente después del await de la URL firmada.
+  const receiptWindow = window.open('about:blank', '_blank');
+  if(!receiptWindow) return showToast("El navegador bloqueó la pestaña. Permite ventanas emergentes para ver el comprobante.", 'error');
+  try {
+    receiptWindow.document.title = 'Comprobante de pago';
+    receiptWindow.document.body.innerHTML = '<p style="font-family:sans-serif;padding:24px;">Cargando comprobante…</p>';
+    let url = fileName;
+    if(!fileName.startsWith('http')) {
+      const { data, error } = await supabaseClient.storage.from('receipts').createSignedUrl(fileName, 3600);
+      if(error) throw error;
+      url = data.signedUrl;
+    }
+    receiptWindow.location.replace(url);
+  } catch(error) {
+    receiptWindow.close();
+    showToast("Error al cargar comprobante: " + error.message, 'error');
+  }
 }
 
 function renderFilteredOrders() {
