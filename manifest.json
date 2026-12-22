@@ -1,6 +1,7 @@
 {
   "name": "Tiendas Sam's",
   "short_name": "Tiendas Sam's",
+  "id": "/",
   "prefer_related_applications": false,
   "description": "Ropa oversize y más, con pago en Bs y USDT.",
   "start_url": "/",
@@ -77,15 +78,6 @@
           "type": "image/png"
         }
       ]
-    }
-  ],
-  "screenshots": [
-    {
-      "src": "https://zxhufobqfxmbjpneyiam.supabase.co/storage/v1/object/public/brand-assets/logo.png",
-      "sizes": "1280x720",
-      "type": "image/png",
-      "form_factor": "wide",
-      "label": "Tiendas Sam's — Inicio"
     }
   ]
 }

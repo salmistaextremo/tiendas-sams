@@ -1,9 +1,9 @@
 /**
  * Tiendas Sam's — Service Worker
- * Versión: v6 (2026-12) - Exclusión de administración y caché de seguridad
+ * Versión: v7 (2026-12) - Inicio instalable (PWA) y caché de seguridad
  */
 
-const CACHE_NAME = 'tiendas-sams-v6';
+const CACHE_NAME = 'tiendas-sams-v7';
 
 const PRECACHE_ASSETS = [
   '/',

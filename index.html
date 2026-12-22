@@ -402,6 +402,31 @@
     .product-quickview .qty{ gap:6px; padding:5px 6px; }
     .product-quickview .pv-add-btn{ padding:10px 6px; font-size:13px; }
   }
+  /* INSTALAR COMO APLICACIÓN (PWA) */
+  .install-banner{ position:fixed; right:20px; bottom:24px; z-index:950; display:none; align-items:center; gap:12px; width:min(410px, calc(100vw - 24px)); padding:12px 14px; background:#111; color:#fff; border:1px solid rgba(255,255,255,.08); border-radius:20px; box-shadow:0 16px 44px rgba(0,0,0,.24); }
+  .install-banner.show{ display:flex; }
+  body.cart-open .install-banner{ display:none !important; }
+  .install-banner-icon{ width:46px; height:46px; border-radius:12px; flex:0 0 auto; object-fit:cover; }
+  .install-banner-copy{ min-width:0; flex:1; line-height:1.3; }
+  .install-banner-copy strong{ display:block; font-size:13px; font-weight:800; color:#fff; }
+  .install-banner-copy span{ display:block; font-size:11px; color:rgba(255,255,255,.7); margin-top:2px; }
+  .install-banner-btn{ flex:0 0 auto; background:var(--accent); color:#111; padding:9px 14px; border-radius:999px; font-weight:800; font-size:12px; white-space:nowrap; transition:transform .2s; }
+  .install-banner-btn:hover{ transform:translateY(-1px); }
+  .install-banner-btn:disabled{ opacity:.7; cursor:wait; }
+  .install-banner-close{ flex:0 0 auto; width:26px; height:26px; border-radius:50%; color:rgba(255,255,255,.72); display:grid; place-items:center; font-size:14px; }
+  .install-banner-close:hover{ background:rgba(255,255,255,.1); color:#fff; }
+  .install-guide{ max-width:430px; padding:36px 28px 28px; }
+  .install-guide h3{ font-size:23px; font-weight:800; margin-bottom:12px; letter-spacing:-.3px; }
+  .install-guide p{ font-size:14px; line-height:1.6; color:var(--muted); white-space:pre-line; margin-bottom:20px; }
+  .install-guide .btn-primary{ align-items:center; justify-content:center; text-align:center; }
+  @media(max-width: 1023px) {
+    .install-banner{ left:12px; right:12px; bottom:100px; width:auto; }
+  }
+  @media(max-width: 380px) {
+    .install-banner{ gap:10px; padding:11px 12px; }
+    .install-banner-copy span{ display:none; }
+    .install-banner-btn{ padding:9px 11px; }
+  }
 </style>
 </head>
 <body>
@@ -587,6 +612,26 @@
         <p id="promoTextDisplay" style="font-size: 15px; color: var(--muted); margin-bottom: 24px;"></p>
         <a id="promoLinkDisplay" href="#" class="btn-primary" style="text-decoration: none;">Ver Promoción</a>
       </div>
+    </div>
+  </div>
+
+  <!-- INSTALACIÓN COMO APLICACIÓN (PWA) -->
+  <div class="install-banner" id="installAppBanner" role="region" aria-label="Instalar Tiendas Sam's como aplicación">
+    <img class="install-banner-icon" src="https://zxhufobqfxmbjpneyiam.supabase.co/storage/v1/object/public/brand-assets/icon-192.png" alt="">
+    <div class="install-banner-copy">
+      <strong>Instala Tiendas Sam's</strong>
+      <span>Ábrela como app desde tu pantalla de inicio.</span>
+    </div>
+    <button type="button" class="install-banner-btn" id="installAppBtn" onclick="installPwa()">Instalar</button>
+    <button type="button" class="install-banner-close" onclick="dismissInstallBanner()" aria-label="Ocultar aviso de instalación">✕</button>
+  </div>
+
+  <div class="modal-wrap" id="installGuideModal" onclick="if(event.target.id==='installGuideModal') closeInstallGuide()">
+    <div class="modal install-guide" role="dialog" aria-modal="true" aria-labelledby="installGuideTitle">
+      <button type="button" class="modal-x" onclick="closeInstallGuide()" aria-label="Cerrar instrucciones de instalación">✕</button>
+      <h3 id="installGuideTitle">Instala Tiendas Sam's</h3>
+      <p id="installGuideText"></p>
+      <button type="button" class="btn-primary" onclick="closeInstallGuide()">Entendido</button>
     </div>
   </div>
 
@@ -1538,6 +1583,79 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (productId) {
     setTimeout(() => { openProduct(productId); }, 1000);
   }
+});
+
+// INSTALAR COMO APLICACIÓN (PWA)
+let deferredInstallPrompt = null;
+
+function isStandaloneApp(){
+  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+function isIOSDevice(){
+  return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+function wasInstallDismissed(){
+  try { return sessionStorage.getItem('sams_install_dismissed') === '1'; } catch(e) { return false; }
+}
+function wasAppInstalled(){
+  try { return localStorage.getItem('sams_pwa_installed') === '1'; } catch(e) { return false; }
+}
+function showInstallBanner(){
+  if(isStandaloneApp() || wasAppInstalled() || wasInstallDismissed()) return;
+  const banner = document.getElementById('installAppBanner');
+  if(banner) banner.classList.add('show');
+}
+function dismissInstallBanner(){
+  try { sessionStorage.setItem('sams_install_dismissed', '1'); } catch(e) {}
+  const banner = document.getElementById('installAppBanner');
+  if(banner) banner.classList.remove('show');
+}
+function showInstallGuide(){
+  let text;
+  if(isIOSDevice()){
+    text = 'Para instalar la app en iPhone o iPad:\n\n1. Abre esta página en Safari.\n2. Toca el botón Compartir (cuadro con flecha hacia arriba).\n3. Elige «Añadir a pantalla de inicio».\n4. Toca «Añadir».';
+  } else if(/Android/i.test(navigator.userAgent)){
+    text = 'En Android, abre el menú de Chrome (⋮) y elige «Instalar aplicación» o «Añadir a pantalla de inicio».';
+  } else {
+    text = 'Abre el menú de tu navegador y elige «Instalar aplicación» o «Instalar Tiendas Sam\'s».\n\nEn Chrome y Edge suele estar en el menú ⋮ o como icono de instalación en la barra de direcciones.';
+  }
+  document.getElementById('installGuideText').textContent = text;
+  document.getElementById('installGuideModal').classList.add('open');
+}
+function closeInstallGuide(){
+  document.getElementById('installGuideModal').classList.remove('open');
+}
+async function installPwa(){
+  if(isStandaloneApp()){ dismissInstallBanner(); return; }
+  if(!deferredInstallPrompt){ showInstallGuide(); return; }
+  const promptEvent = deferredInstallPrompt;
+  deferredInstallPrompt = null;
+  const installBtn = document.getElementById('installAppBtn');
+  if(installBtn) installBtn.disabled = true;
+  try {
+    promptEvent.prompt();
+    await promptEvent.userChoice;
+    dismissInstallBanner();
+  } catch(error) {
+    showInstallGuide();
+  } finally {
+    if(installBtn) installBtn.disabled = false;
+  }
+}
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  showInstallBanner();
+});
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  try { localStorage.setItem('sams_pwa_installed', '1'); } catch(e) {}
+  const banner = document.getElementById('installAppBanner');
+  if(banner) banner.classList.remove('show');
+});
+window.addEventListener('DOMContentLoaded', () => {
+  if(isStandaloneApp() || wasAppInstalled()) return;
+  setTimeout(showInstallBanner, 1800);
 });
 
 if ('serviceWorker' in navigator) {
