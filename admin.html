@@ -750,6 +750,11 @@ const fmtBs = n => {
   return "Bs " + Number(n || 0).toLocaleString('es-VE',{minimumFractionDigits:0,maximumFractionDigits:2});
 };
 const roundMoney = n => Math.round((Number(n || 0) + Number.EPSILON) * 100) / 100;
+const csvCell = value => {
+  let text = String(value ?? '');
+  if(/^[=+\-@\t\r]/.test(text)) text = "'" + text;
+  return '"' + text.replace(/"/g, '""') + '"';
+};
 
 function getOrderBalances(order) {
   let paidUsd = 0;
@@ -904,7 +909,7 @@ function calculateKPIs() {
 
   allOrdersData.forEach(o => {
     const d = new Date(o.created_at);
-    if (d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear() && o.status !== 'cancelado') {
+    if (d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear() && !['pendiente', 'cancelado'].includes(o.status)) {
       salesUsdt += Number(o.total_usdt);
     }
     if (!['enviado', 'entregado', 'cancelado'].includes(o.status)) pendingOrdersCount++;
@@ -1083,11 +1088,15 @@ async function generateExcelReport() {
     // Función para esperar que ambas imágenes estén listas
     const waitForImages = () => {
       return new Promise((resolve) => {
-        if (imgBar.complete && imgPie.complete) return resolve();
-        let loaded = 0;
-        const check = () => { if (++loaded === 2) resolve(); };
-        imgBar.onload = check;
-        imgPie.onload = check;
+        let remaining = 0;
+        const done = () => { if (--remaining === 0) resolve(); };
+        [imgBar, imgPie].forEach(img => {
+          if(img.complete) return;
+          remaining++;
+          img.addEventListener('load', done, { once: true });
+          img.addEventListener('error', done, { once: true });
+        });
+        if(remaining === 0) resolve();
       });
     };
 
@@ -1128,14 +1137,25 @@ async function generateExcelReport() {
     headers = "Pedido;Fecha;Cliente;Telefono;Direccion;Estado;Envio;Tracking;Total USD;Total Bs;Metodo;Cupon;Tasa BCV\n";
     const filtered = allOrdersData.filter(o => isInDateRange(o.created_at));
     dataToExport = filtered.map(o => {
-      return `"${String(o.id).slice(0,8).toUpperCase()}";"${new Date(o.created_at).toLocaleDateString('es-VE')}";"${o.customer_name}";"${o.customer_phone}";"${o.customer_address || ''}";"${o.status}";"${o.shipping_state || ''}";"${o.tracking_number || ''}";"${o.total_usdt}";"${o.total_bs}";"${o.payment_method}";"${o.coupon_code || ''}";"${o.bcv_rate_at_order || ''}"`;
+      return [
+        String(o.id).slice(0,8).toUpperCase(),
+        new Date(o.created_at).toLocaleDateString('es-VE'),
+        o.customer_name, o.customer_phone, o.customer_address, o.status,
+        o.shipping_state, o.tracking_number, o.total_usdt, o.total_bs,
+        o.payment_method, o.coupon_code, o.bcv_rate_at_order
+      ].map(csvCell).join(';');
     });
     fileName = `Reporte_Pedidos_${start || 'Inicio'}_${end || 'Fin'}.csv`;
   } else if (type === 'installments') {
     headers = "ID Abono;ID Pedido;Fecha;Monto USD;Monto Bs;Metodo;Referencia;Estado\n";
     const filtered = allInstallments.filter(i => isInDateRange(i.paid_at));
     dataToExport = filtered.map(i => {
-      return `"${String(i.id).slice(0,8).toUpperCase()}";"${String(i.order_id).slice(0,8).toUpperCase()}";"${new Date(i.paid_at).toLocaleDateString('es-VE')}";"${i.amount_usdt}";"${i.amount_bs}";"${i.method}";"${i.reference || ''}";"${i.status}"`;
+      return [
+        String(i.id).slice(0,8).toUpperCase(),
+        String(i.order_id).slice(0,8).toUpperCase(),
+        new Date(i.paid_at).toLocaleDateString('es-VE'),
+        i.amount_usdt, i.amount_bs, i.method, i.reference, i.status
+      ].map(csvCell).join(';');
     });
     fileName = `Reporte_Abonos_${start || 'Inicio'}_${end || 'Fin'}.csv`;
   }

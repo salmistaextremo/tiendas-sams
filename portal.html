@@ -669,7 +669,16 @@ async function checkSession() {
     document.getElementById('dashboardScreen').style.display = 'flex';
     document.getElementById('bottomNav').style.display = 'flex'; 
     
-    const { data: profile } = await supabaseClient.from('profiles').select('full_name').eq('id', user.id).single();
+    const { data: profile } = await supabaseClient.from('profiles').select('full_name, is_active').eq('id', user.id).single();
+    if(profile && profile.is_active === false) {
+      await supabaseClient.auth.signOut();
+      currentUserId = null; currentUserEmail = null;
+      document.getElementById('authScreen').style.display = 'flex';
+      document.getElementById('dashboardScreen').style.display = 'none';
+      document.getElementById('bottomNav').style.display = 'none';
+      showToast('Tu cuenta está inactiva. Contacta a la tienda para reactivarla.', 'error');
+      return;
+    }
     document.getElementById('userNameDisplay').textContent = profile?.full_name || user.user_metadata?.full_name || user.email;
     
     const { data: config } = await supabaseClient.from('site_config').select('*').eq('id', 1).single();
