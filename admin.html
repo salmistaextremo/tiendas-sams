@@ -2083,9 +2083,11 @@ async function viewUserDetails(userId) {
       </div>
       <div class="form-group" style="margin:0;">
         <label>Estado de la Cuenta</label>
-        <button onclick="toggleUserStatus('${user.id}', ${!user.is_active})" class="btn-primary" style="background:${user.is_active ? 'var(--danger)' : 'var(--success)'}; margin-top:4px;">
-          ${user.is_active ? '🚫 Suspender Cuenta' : '✅ Activar Cuenta'}
-        </button>
+        ${user.role === 'super_admin' && currentUserRole !== 'super_admin'
+          ? '<p style="font-size:13px; color:var(--muted); padding:10px 0;">Solo un superadministrador puede modificar esta cuenta.</p>'
+          : `<button onclick="toggleUserStatus('${user.id}', ${!user.is_active})" class="btn-primary" style="background:${user.is_active ? 'var(--danger)' : 'var(--success)'}; margin-top:4px;">
+              ${user.is_active ? '🚫 Suspender Cuenta' : '✅ Activar Cuenta'}
+            </button>`}
       </div>
     </div>
 
@@ -2106,8 +2108,9 @@ async function viewUserDetails(userId) {
 
 async function updateUserRole(userId, newRole) {
   try {
-    const { error } = await supabaseClient.from('profiles').update({ role: newRole }).eq('id', userId);
+    const { data: updated, error } = await supabaseClient.from('profiles').update({ role: newRole }).eq('id', userId).select('id').single();
     if(error) throw error;
+    if(!updated) throw new Error("El rol no pudo actualizarse.");
     const userIdx = allUsers.findIndex(u => u.id === userId);
     if(userIdx !== -1) allUsers[userIdx].role = newRole;
     showToast("Rol de usuario actualizado.");
@@ -2118,8 +2121,9 @@ async function updateUserRole(userId, newRole) {
 async function toggleUserStatus(userId, newStatus) {
   if(!confirm(`¿Estás seguro de que deseas ${newStatus ? 'activar' : 'suspender'} esta cuenta?`)) return;
   try {
-    const { error } = await supabaseClient.from('profiles').update({ is_active: newStatus }).eq('id', userId);
+    const { data: updated, error } = await supabaseClient.from('profiles').update({ is_active: newStatus }).eq('id', userId).select('id').single();
     if(error) throw error;
+    if(!updated) throw new Error("La cuenta no pudo actualizarse.");
     const userIdx = allUsers.findIndex(u => u.id === userId);
     if(userIdx !== -1) allUsers[userIdx].is_active = newStatus;
     showToast(newStatus ? "Cuenta activada." : "Cuenta suspendida.");
