@@ -84,6 +84,11 @@ $function$;
 revoke all on all functions in schema app_private from public;
 grant execute on all functions in schema app_private to anon, authenticated;
 
+-- Las funciones históricas de private ya no son necesarias para las políticas.
+-- Los triggers SECURITY DEFINER que las invocan siguen funcionando con su owner.
+-- Se retira EXECUTE directo a los roles web para reducir la superficie RPC.
+revoke all on all functions in schema private from public, anon, authenticated;
+
 -- ===========================================================================
 -- 2. Perfil propio mediante RPC (sin permiso de UPDATE directo)
 -- ===========================================================================

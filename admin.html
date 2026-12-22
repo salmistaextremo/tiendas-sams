@@ -564,7 +564,7 @@
       <div class="form-group"><label>Nombre *</label><input type="text" id="uName" maxlength="50" pattern="[A-Za-zÁÉÍÓÚáéíóúÑñ\s]{3,50}" required></div>
       <div class="form-group"><label>Email *</label><input type="email" id="uEmail" maxlength="100" required></div>
       <div class="form-group"><label>Contraseña *</label><input type="password" id="uPassword" minlength="6" maxlength="50" required></div>
-      <div class="form-group"><label>Rol *</label><select id="uRole" required><option value="vendedor">Vendedor</option><option value="admin">Admin</option><option value="cliente">Cliente</option></select></div>
+      <div class="form-group"><label>Rol *</label><select id="uRole" required><option value="vendedor">Vendedor</option><option value="cliente">Cliente</option></select></div>
       <button type="submit" class="btn-primary" id="btnSaveUser">Crear</button>
     </form>
   </div>
@@ -2054,10 +2054,11 @@ async function viewUserDetails(userId) {
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:24px;">
       <div class="form-group" style="margin:0;">
         <label>Rol del Usuario</label>
-        <select id="udRole" onchange="updateUserRole('${user.id}', this.value)" style="font-weight:600;">
+        <select id="udRole" onchange="updateUserRole('${user.id}', this.value)" style="font-weight:600;" ${(user.role === 'super_admin' && currentUserRole !== 'super_admin') ? 'disabled' : ''}>
+          ${user.role === 'super_admin' ? '<option value="super_admin" selected disabled>Superadministrador</option>' : ''}
           <option value="cliente" ${user.role === 'cliente' ? 'selected' : ''}>Cliente Regular</option>
           <option value="vendedor" ${user.role === 'vendedor' ? 'selected' : ''}>Vendedor Mayorista</option>
-          <option value="admin" ${user.role === 'admin' ? 'selected' : ''}>Administrador</option>
+          <option value="admin" ${user.role === 'admin' ? 'selected' : ''} ${(currentUserRole !== 'super_admin' && user.role !== 'admin') ? 'disabled' : ''}>Administrador</option>
         </select>
       </div>
       <div class="form-group" style="margin:0;">
@@ -2107,7 +2108,13 @@ async function toggleUserStatus(userId, newStatus) {
   } catch(err) { showToast("Error: " + err.message, 'error'); }
 }
 
-function openUserForm(){ document.getElementById('userForm').reset(); document.getElementById('userModal').classList.add('open'); }
+function openUserForm(){
+  document.getElementById('userForm').reset();
+  const roleSelect = document.getElementById('uRole');
+  roleSelect.innerHTML = '<option value="vendedor">Vendedor</option><option value="cliente">Cliente</option>'
+    + (currentUserRole === 'super_admin' ? '<option value="admin">Admin</option>' : '');
+  document.getElementById('userModal').classList.add('open');
+}
 
 async function saveUser(e){
   e.preventDefault();
