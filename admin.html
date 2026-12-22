@@ -190,15 +190,15 @@
     <div class="tabs">
       <div class="tab active" onclick="switchTab('pedidos', event)">📦 Pedidos</div>
       <div class="tab" onclick="switchTab('abonos', event)">💳 Abonos</div>
-      <div class="tab" onclick="switchTab('productos', event)">🛍️ Productos</div>
-      <div class="tab" onclick="switchTab('categorias', event)">📑 Categorías</div>
-      <div class="tab" onclick="switchTab('usuarios', event)">👥 Usuarios</div>
-      <div class="tab" onclick="switchTab('solicitudes', event)">⭐ Solicitudes</div>
-      <div class="tab" onclick="switchTab('cupones', event)">🎟️ Cupones</div>
-      <div class="tab" onclick="switchTab('giftcards', event)">🎁 Gift Cards</div>
-      <div class="tab" onclick="switchTab('envios', event)">🚚 Envíos</div>
-      <div class="tab" onclick="switchTab('resenas', event)">🌟 Reseñas</div>
-      <div class="tab" onclick="switchTab('config', event)">🎨 Diseño Web</div>
+      <div class="tab" data-admin-only="true" onclick="switchTab('productos', event)">🛍️ Productos</div>
+      <div class="tab" data-admin-only="true" onclick="switchTab('categorias', event)">📑 Categorías</div>
+      <div class="tab" data-admin-only="true" onclick="switchTab('usuarios', event)">👥 Usuarios</div>
+      <div class="tab" data-admin-only="true" onclick="switchTab('solicitudes', event)">⭐ Solicitudes</div>
+      <div class="tab" data-admin-only="true" onclick="switchTab('cupones', event)">🎟️ Cupones</div>
+      <div class="tab" data-admin-only="true" onclick="switchTab('giftcards', event)">🎁 Gift Cards</div>
+      <div class="tab" data-admin-only="true" onclick="switchTab('envios', event)">🚚 Envíos</div>
+      <div class="tab" data-admin-only="true" onclick="switchTab('resenas', event)">🌟 Reseñas</div>
+      <div class="tab" data-admin-only="true" onclick="switchTab('config', event)">🎨 Diseño Web</div>
     </div>
 
     <!-- PANEL PEDIDOS -->
@@ -211,6 +211,7 @@
             <option value="pendiente">Pendientes</option>
             <option value="verificado">Verificados</option>
             <option value="enviado">Enviados</option>
+            <option value="entregado">Entregados</option>
             <option value="cancelado">Cancelados</option>
           </select>
         </div>
@@ -528,15 +529,17 @@
       <input type="hidden" id="pId">
       <div class="form-group"><label>Nombre *</label><input type="text" id="pName" maxlength="100" required></div>
       <div class="form-group"><label>Categoría *</label><select id="pCategory" required></select></div>
-      <div class="form-group"><label>Tallas (coma separada) *</label><input type="text" id="pSizes" maxlength="50" required placeholder="S, M, L"></div>
+      <div class="form-group"><label>Tallas (coma separada) *</label><input type="text" id="pSizes" maxlength="300" required placeholder="S, M, L" oninput="renderVariantStockInputs()"></div>
+      <div class="form-group">
+        <label>Stock por talla *</label>
+        <div id="variantStockFields" style="display:grid; grid-template-columns:repeat(2,1fr); gap:10px;"></div>
+        <p style="font-size:12px; color:var(--muted); margin-top:6px;">Cada talla tiene su propio inventario. Las tallas quitadas se desactivan sin borrar el historial de pedidos.</p>
+      </div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
         <div class="form-group"><label>Precio en $ (USD) *</label><input type="number" step="0.01" min="0.01" id="pPriceUsdt" required oninput="calcBsPrice()"></div>
         <div class="form-group"><label>Precio en Bs (Calculado) *</label><input type="number" step="0.01" id="pPriceBs" required readonly style="background:#eee;"></div>
       </div>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
-        <div class="form-group"><label>Stock *</label><input type="number" min="0" id="pStock" required></div>
-        <div class="form-group"><label>Etiqueta</label><input type="text" id="pBadge" maxlength="20"></div>
-      </div>
+      <div class="form-group"><label>Etiqueta</label><input type="text" id="pBadge" maxlength="20"></div>
       <div class="form-group">
         <label>Imagen Principal (Portada)</label>
         <div class="file-upload-box"><input type="file" id="pImage" accept="image/*" onchange="previewImage(event)"></div>
@@ -561,7 +564,7 @@
       <div class="form-group"><label>Nombre *</label><input type="text" id="uName" maxlength="50" pattern="[A-Za-zÁÉÍÓÚáéíóúÑñ\s]{3,50}" required></div>
       <div class="form-group"><label>Email *</label><input type="email" id="uEmail" maxlength="100" required></div>
       <div class="form-group"><label>Contraseña *</label><input type="password" id="uPassword" minlength="6" maxlength="50" required></div>
-      <div class="form-group"><label>Rol *</label><select id="uRole" required><option value="vendedor">Vendedor</option><option value="admin">Admin</option><option value="cliente">Cliente</option></select></div>
+      <div class="form-group"><label>Rol *</label><select id="uRole" required><option value="vendedor">Vendedor</option><option value="cliente">Cliente</option></select></div>
       <button type="submit" class="btn-primary" id="btnSaveUser">Crear</button>
     </form>
   </div>
@@ -689,6 +692,21 @@ let isRealTimeSubscribed = false;
 let bcvRate = null;
 let audioCtx = null;
 
+const isAdminRole = () => ['admin', 'super_admin'].includes(currentUserRole);
+
+function applyRoleUI() {
+  const admin = isAdminRole();
+  document.querySelectorAll('[data-admin-only="true"]').forEach(el => {
+    el.style.display = admin ? '' : 'none';
+  });
+  const title = document.querySelector('.admin-title');
+  const subtitle = document.querySelector('.admin-sub');
+  if(!admin) {
+    if(title) title.textContent = 'Pedidos y abonos';
+    if(subtitle) subtitle.textContent = 'Vista de vendedor: pedidos y comprobantes de pago';
+  }
+}
+
 async function fetchBCVRate(silent = false) {
   try {
     const res = await fetch('https://ve.dolarapi.com/v1/dolares/oficial', { signal: AbortSignal.timeout(5000) });
@@ -731,6 +749,32 @@ const fmtBs = n => {
   if (!bcvRate) return "Bs —";
   return "Bs " + Number(n || 0).toLocaleString('es-VE',{minimumFractionDigits:0,maximumFractionDigits:2});
 };
+const roundMoney = n => Math.round((Number(n || 0) + Number.EPSILON) * 100) / 100;
+const csvCell = value => {
+  let text = String(value ?? '');
+  if(/^[=+\-@\t\r]/.test(text)) text = "'" + text;
+  return '"' + text.replace(/"/g, '""') + '"';
+};
+
+function getOrderBalances(order) {
+  let paidUsd = 0;
+  let pendingUsd = 0;
+  (order.installments || []).forEach(i => {
+    if(i.method === 'gift_card') return;
+    if(i.status === 'verificado') paidUsd += Number(i.amount_usdt || 0);
+    else if(i.status === 'pendiente') pendingUsd += Number(i.amount_usdt || 0);
+  });
+  paidUsd = roundMoney(paidUsd);
+  pendingUsd = roundMoney(pendingUsd);
+  const remainingUsd = Math.max(0, roundMoney(Number(order.total_usdt || 0) - paidUsd));
+  return { paidUsd, pendingUsd, remainingUsd, availableUsd: Math.max(0, roundMoney(remainingUsd - pendingUsd)) };
+}
+
+function getProductVariants(product) {
+  return (product && Array.isArray(product.product_variants) ? product.product_variants : [])
+    .filter(v => v && v.is_active !== false)
+    .sort((a, b) => String(a.size).localeCompare(String(b.size), 'es', { numeric: true }));
+}
 
 function escapeHTML(str) {
   if (!str) return '';
@@ -791,12 +835,73 @@ function getEmptyRow(colspan, msg) {
   return `<tr><td colspan="${colspan}" style="text-align:center; padding: 40px 20px; color:var(--muted);">${msg}</td></tr>`;
 }
 
+function closeReceiptModal() {
+  const modal = document.getElementById('receiptModal');
+  if(modal) modal.classList.remove('open');
+  const body = document.getElementById('receiptModalBody');
+  if(body) body.replaceChildren();
+}
+
+function ensureReceiptModal() {
+  let modal = document.getElementById('receiptModal');
+  if(modal) return modal;
+  modal = document.createElement('div');
+  modal.id = 'receiptModal';
+  modal.className = 'modal-wrap';
+  modal.addEventListener('click', event => { if(event.target === modal) closeReceiptModal(); });
+  const box = document.createElement('div');
+  box.className = 'modal';
+  box.style.maxWidth = '820px';
+  const close = document.createElement('button');
+  close.type = 'button'; close.className = 'modal-x'; close.setAttribute('aria-label', 'Cerrar comprobante'); close.textContent = '✕';
+  close.addEventListener('click', closeReceiptModal);
+  const title = document.createElement('h3');
+  title.textContent = 'Comprobante de pago';
+  title.style.cssText = 'font-size:22px; margin:0 40px 18px 0;';
+  const body = document.createElement('div');
+  body.id = 'receiptModalBody';
+  body.style.cssText = 'min-height:120px; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:12px;';
+  box.append(close, title, body);
+  modal.appendChild(box);
+  document.body.appendChild(modal);
+  return modal;
+}
+
 async function viewReceipt(fileName) {
   if(!fileName) return showToast("No hay comprobante.", 'error');
-  if(fileName.startsWith('http')) { window.open(fileName, '_blank'); return; }
-  const { data, error } = await supabaseClient.storage.from('receipts').createSignedUrl(fileName, 3600);
-  if(error) return showToast("Error al cargar comprobante: " + error.message, 'error');
-  window.open(data.signedUrl, '_blank');
+  const modal = ensureReceiptModal();
+  const body = document.getElementById('receiptModalBody');
+  const loading = document.createElement('p');
+  loading.textContent = 'Cargando comprobante…'; loading.style.color = 'var(--muted)';
+  body.replaceChildren(loading);
+  modal.classList.add('open');
+  try {
+    let url = fileName;
+    if(!fileName.startsWith('http')) {
+      const { data, error } = await supabaseClient.storage.from('receipts').createSignedUrl(fileName, 3600);
+      if(error) throw error;
+      url = data.signedUrl;
+    }
+    const img = document.createElement('img');
+    img.src = url; img.alt = 'Comprobante de pago';
+    img.style.cssText = 'display:block; max-width:100%; max-height:72vh; width:auto; border-radius:8px; box-shadow:0 4px 18px rgba(0,0,0,.12);';
+    img.addEventListener('error', () => {
+      const errorText = document.createElement('p');
+      errorText.textContent = 'No se pudo mostrar la imagen del comprobante.';
+      errorText.style.color = 'var(--danger)';
+      body.replaceChildren(errorText);
+    });
+    const link = document.createElement('a');
+    link.href = url; link.target = '_blank'; link.rel = 'noopener noreferrer';
+    link.textContent = 'Abrir en pestaña nueva';
+    link.style.cssText = 'font-size:13px; color:var(--muted); text-decoration:underline;';
+    body.replaceChildren(img, link);
+  } catch(error) {
+    const errorText = document.createElement('p');
+    errorText.textContent = 'Error al cargar el comprobante: ' + error.message;
+    errorText.style.color = 'var(--danger)';
+    body.replaceChildren(errorText);
+  }
 }
 
 async function handleLogin(){
@@ -820,6 +925,7 @@ async function checkAdminSession() {
       currentUserId = session.user.id; currentUserRole = profile.role;
       document.getElementById('loginView').style.display = 'none'; 
       document.getElementById('adminPanel').style.display = 'block';
+      applyRoleUI();
       
       requestNotificationPermission();
       loadAllData();
@@ -837,7 +943,9 @@ async function checkAdminSession() {
 }
 
 function loadAllData() { 
-  loadOrders(); loadInstallments(); loadProducts(); loadCategoriesAdmin(); loadUsers(); loadRequests(); loadSiteConfig();
+  loadOrders(); loadInstallments();
+  if(!isAdminRole()) return;
+  loadProducts(); loadCategoriesAdmin(); loadUsers(); loadRequests(); loadSiteConfig();
   loadCoupons(); loadReviewsAdmin(); loadGiftCardsAdmin(); loadShippingRates();
 }
 
@@ -851,8 +959,8 @@ function suscribirseCambios() {
     })
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders' }, payload => { loadOrders(); })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'installments' }, payload => { loadInstallments(); loadOrders(); })
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, payload => { loadProducts(); })
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'gift_cards' }, payload => { loadGiftCardsAdmin(); })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, payload => { if(isAdminRole()) loadProducts(); })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'gift_cards' }, payload => { if(isAdminRole()) loadGiftCardsAdmin(); })
     .subscribe();
 }
 
@@ -862,7 +970,7 @@ function calculateKPIs() {
 
   allOrdersData.forEach(o => {
     const d = new Date(o.created_at);
-    if (d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear() && o.status !== 'cancelado') {
+    if (d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear() && !['pendiente', 'cancelado'].includes(o.status)) {
       salesUsdt += Number(o.total_usdt);
     }
     if (!['enviado', 'entregado', 'cancelado'].includes(o.status)) pendingOrdersCount++;
@@ -878,10 +986,13 @@ function calculateKPIs() {
 
   let lowStockCount = 0; let lowStockNames = [];
   allProducts.forEach(p => {
-    if (p.stock <= 5 && p.is_active) {
-      lowStockCount++;
-      if(lowStockNames.length < 3) lowStockNames.push(p.name);
-    }
+    if(!p.is_active) return;
+    getProductVariants(p).forEach(v => {
+      if (Number(v.stock) <= 5) {
+        lowStockCount++;
+        if(lowStockNames.length < 3) lowStockNames.push(`${p.name} (${v.size})`);
+      }
+    });
   });
   document.getElementById('kpiLowStock').textContent = lowStockCount;
   document.getElementById('kpiLowStockNames').textContent = lowStockNames.length > 0 ? lowStockNames.join(', ') + (lowStockCount > 3 ? '...' : '') : 'Todo en orden';
@@ -1038,11 +1149,15 @@ async function generateExcelReport() {
     // Función para esperar que ambas imágenes estén listas
     const waitForImages = () => {
       return new Promise((resolve) => {
-        if (imgBar.complete && imgPie.complete) return resolve();
-        let loaded = 0;
-        const check = () => { if (++loaded === 2) resolve(); };
-        imgBar.onload = check;
-        imgPie.onload = check;
+        let remaining = 0;
+        const done = () => { if (--remaining === 0) resolve(); };
+        [imgBar, imgPie].forEach(img => {
+          if(img.complete) return;
+          remaining++;
+          img.addEventListener('load', done, { once: true });
+          img.addEventListener('error', done, { once: true });
+        });
+        if(remaining === 0) resolve();
       });
     };
 
@@ -1083,14 +1198,25 @@ async function generateExcelReport() {
     headers = "Pedido;Fecha;Cliente;Telefono;Direccion;Estado;Envio;Tracking;Total USD;Total Bs;Metodo;Cupon;Tasa BCV\n";
     const filtered = allOrdersData.filter(o => isInDateRange(o.created_at));
     dataToExport = filtered.map(o => {
-      return `"${String(o.id).slice(0,8).toUpperCase()}";"${new Date(o.created_at).toLocaleDateString('es-VE')}";"${o.customer_name}";"${o.customer_phone}";"${o.customer_address || ''}";"${o.status}";"${o.shipping_state || ''}";"${o.tracking_number || ''}";"${o.total_usdt}";"${o.total_bs}";"${o.payment_method}";"${o.coupon_code || ''}";"${o.bcv_rate_at_order || ''}"`;
+      return [
+        String(o.id).slice(0,8).toUpperCase(),
+        new Date(o.created_at).toLocaleDateString('es-VE'),
+        o.customer_name, o.customer_phone, o.customer_address, o.status,
+        o.shipping_state, o.tracking_number, o.total_usdt, o.total_bs,
+        o.payment_method, o.coupon_code, o.bcv_rate_at_order
+      ].map(csvCell).join(';');
     });
     fileName = `Reporte_Pedidos_${start || 'Inicio'}_${end || 'Fin'}.csv`;
   } else if (type === 'installments') {
     headers = "ID Abono;ID Pedido;Fecha;Monto USD;Monto Bs;Metodo;Referencia;Estado\n";
     const filtered = allInstallments.filter(i => isInDateRange(i.paid_at));
     dataToExport = filtered.map(i => {
-      return `"${String(i.id).slice(0,8).toUpperCase()}";"${String(i.order_id).slice(0,8).toUpperCase()}";"${new Date(i.paid_at).toLocaleDateString('es-VE')}";"${i.amount_usdt}";"${i.amount_bs}";"${i.method}";"${i.reference || ''}";"${i.status}"`;
+      return [
+        String(i.id).slice(0,8).toUpperCase(),
+        String(i.order_id).slice(0,8).toUpperCase(),
+        new Date(i.paid_at).toLocaleDateString('es-VE'),
+        i.amount_usdt, i.amount_bs, i.method, i.reference, i.status
+      ].map(csvCell).join(';');
     });
     fileName = `Reporte_Abonos_${start || 'Inicio'}_${end || 'Fin'}.csv`;
   }
@@ -1142,56 +1268,41 @@ function filterOrders() {
   if(filtered.length === 0) { tbody.innerHTML = getEmptyRow(6, 'No se encontraron pedidos.'); return; }
 
   tbody.innerHTML = filtered.map(o => {
-    let abonadoBs = 0; 
-    if(o.installments) o.installments.forEach(i => { if(i.status !== 'pendiente' && i.method !== 'gift_card') abonadoBs += Number(i.amount_bs || 0); });
-    const saldoBs = Math.max(0, Number(o.total_bs) - abonadoBs);
-    const saldoUsd = Number(o.total_usdt) > 0 ? saldoBs / (Number(o.total_bs)/Number(o.total_usdt)) : 0;
-    const isPaid = saldoBs <= 0.1;
-    
-    let statusOptions = "";
-    
-    if (o.payment_plan === 'contado') {
-      statusOptions = `
-        <option value="pendiente" ${o.status==='pendiente'?'selected':''}>Pendiente</option>
-        <option value="verificado" ${o.status==='verificado'?'selected':''}>Verificado</option>
-        <option value="enviado" ${o.status==='enviado'?'selected':''} ${o.status === 'pendiente' ? 'disabled style="color:#aaa;"' : ''}>
-          ${o.status === 'pendiente' ? '🚫 Enviado (Verifica primero)' : 'Enviado'}
-        </option>
-        <option value="entregado" ${o.status==='entregado'?'selected':''}>Entregado</option>
-        <option value="cancelado" ${o.status==='cancelado'?'selected':''}>Cancelado</option>
-      `;
-    } else if (o.payment_plan === 'credito') {
-      const isPendiente = o.status === 'pendiente';
-      const isCuota1 = o.status === 'cuota1_confirmada';
-      const isCuota2 = o.status === 'cuota2_confirmada';
-      const isCuota3 = o.status === 'cuota3_confirmada';
-      const isEnviado = o.status === 'enviado';
-
-      statusOptions = `
-        <option value="pendiente" ${isPendiente?'selected':''}>Pendiente</option>
-        <option value="cuota1_confirmada" ${isCuota1?'selected':''}>Cuota 01 Confirmada</option>
-        <option value="cuota2_confirmada" ${isCuota2?'selected':''} ${isPendiente ? 'disabled style="color:#aaa;"' : ''}>Cuota 02 Confirmada</option>
-        <option value="cuota3_confirmada" ${isCuota3?'selected':''} ${(isPendiente || isCuota1) ? 'disabled style="color:#aaa;"' : ''}>Cuota 03 Confirmada</option>
-        <option value="enviado" ${isEnviado?'selected':''} ${(!isCuota3 && !isEnviado) ? 'disabled style="color:#aaa;"' : ''}>
-          ${(!isCuota3 && !isEnviado) ? '🚫 Enviado (Faltan cuotas)' : 'Enviado'}
-        </option>
-        <option value="entregado" ${o.status==='entregado'?'selected':''}>Entregado</option>
-        <option value="cancelado" ${o.status==='cancelado'?'selected':''}>Cancelado</option>
-      `;
-    } else if (o.payment_plan === 'apartado') {
-      statusOptions = `
-        <option value="registro_pago" ${o.status==='registro_pago'?'selected':''}>Registro de Pago</option>
-        <option value="pendiente" ${o.status==='pendiente'?'selected':''}>Pendiente</option>
-        <option value="enviado" ${o.status==='enviado'?'selected':''} ${o.status === 'registro_pago' ? 'disabled style="color:#aaa;"' : ''}>
-          ${o.status === 'registro_pago' ? '🚫 Enviado (Verifica pago)' : 'Enviado'}
-        </option>
-        <option value="entregado" ${o.status==='entregado'?'selected':''}>Entregado</option>
-        <option value="cancelado" ${o.status==='cancelado'?'selected':''}>Cancelado</option>
-      `;
+    const balances = getOrderBalances(o);
+    const saldoUsd = balances.remainingUsd;
+    const isPaid = saldoUsd <= 0.1;
+    const statusNames = {
+      pendiente: 'Pendiente de pago', verificado: 'Verificado / En preparación',
+      enviado: 'Enviado', entregado: 'Entregado', cancelado: 'Cancelado',
+      confirmado: 'Confirmado (histórico)', cuota1_confirmada: 'Cuota 1 confirmada (histórico)',
+      cuota2_confirmada: 'Cuota 2 confirmada (histórico)', cuota3_confirmada: 'Cuota 3 confirmada (histórico)',
+      registro_pago: 'Registro de pago (histórico)'
+    };
+    let allowedStatuses = [];
+    if(o.status === 'pendiente') {
+      allowedStatuses = ['pendiente'];
+      if(isAdminRole()) allowedStatuses.push('cancelado');
+    } else if(o.status === 'verificado') {
+      allowedStatuses = ['verificado'];
+      if(isPaid) allowedStatuses.push('enviado');
+      if(isAdminRole()) allowedStatuses.push('cancelado');
+    } else if(o.status === 'enviado') {
+      allowedStatuses = ['enviado', 'entregado'];
+    } else if(o.status === 'entregado') {
+      allowedStatuses = ['entregado'];
+    } else if(o.status === 'cancelado') {
+      allowedStatuses = ['cancelado'];
+    } else {
+      allowedStatuses = [o.status];
+      if(isPaid) allowedStatuses.push('enviado');
+      if(isAdminRole()) allowedStatuses.push('cancelado');
     }
+    const statusOptions = allowedStatuses.map(status =>
+      `<option value="${status}" ${o.status===status?'selected':''}>${statusNames[status] || status}</option>`
+    ).join('');
 
     let trackingInput = "";
-    if (o.status === 'enviado' || o.status === 'verificado') {
+    if (['enviado', 'verificado', 'cuota3_confirmada'].includes(o.status)) {
       trackingInput = `<input type="text" placeholder="Nº de Guía" maxlength="50" value="${escapeHTML(o.tracking_number || '')}" onblur="updateTrackingNumber('${o.id}', this.value)" style="width:100%; margin-top:8px; padding:6px; font-size:12px; border:1px solid var(--border); border-radius:4px;">`;
     }
 
@@ -1202,7 +1313,7 @@ function filterOrders() {
         <td data-label="Total">${fmtUSD(o.total_usdt)}</td>
         <td data-label="Saldo" style="color:${isPaid ? 'var(--success)' : 'var(--danger)'}; font-weight:600;">${isPaid ? 'Pagado' : fmtUSD(saldoUsd)}</td>
         <td data-label="Estado / Guía">
-          <select class="status-select" onchange="updateOrderStatus('${o.id}', this.value)">${statusOptions}</select>
+          <select class="status-select" onchange="updateOrderStatus('${o.id}', this.value)" ${allowedStatuses.length <= 1 ? 'disabled' : ''}>${statusOptions}</select>
           ${trackingInput}
         </td>
         <td data-label="Acciones"><button class="btn-sm btn-view" onclick="viewOrderDetails('${o.id}')">Ver Detalles</button></td>
@@ -1216,41 +1327,23 @@ async function updateOrderStatus(orderId, newStatus){
     const orderIndex = allOrdersData.findIndex(o => o.id === orderId);
     if (orderIndex === -1) return;
     const currentOrder = allOrdersData[orderIndex];
+    if(currentOrder.status === newStatus) return;
     
     if (newStatus === 'cancelado') {
-      if (!confirm("⚠️ ¿Cancelar este pedido? Se restaurará el stock y se anularán las gift cards no usadas. Esta acción no se puede deshacer.")) {
-        loadOrders(); return;
-      }
-    }
-    
-    if (newStatus === 'enviado') {
-      if (currentOrder.payment_plan === 'contado' && currentOrder.status === 'pendiente') {
-        showToast("⚠️ Debes marcar el pedido como 'Verificado' antes de enviarlo.", "error");
-        loadOrders(); return;
-      }
-      if (currentOrder.payment_plan === 'credito' && currentOrder.status !== 'cuota3_confirmada') {
-        showToast("⚠️ Faltan cuotas por confirmar para poder enviar.", "error");
+      if (!confirm("⚠️ ¿Cancelar este pedido? Se restaurará el stock, el saldo de las gift cards usadas y el cupón. Los pagos verificados quedarán registrados para devolución manual. Esta acción no se puede deshacer.")) {
         loadOrders(); return;
       }
     }
 
-    let updatedPlanDetails = currentOrder.payment_plan_details || {};
-
-    if (currentOrder.payment_plan === 'credito') {
-      if (newStatus === 'cuota1_confirmada') { updatedPlanDetails.cuota1_pagada = true; }
-      else if (newStatus === 'cuota2_confirmada') { updatedPlanDetails.cuota1_pagada = true; updatedPlanDetails.cuota2_pagada = true; }
-      else if (newStatus === 'cuota3_confirmada') { updatedPlanDetails.cuota1_pagada = true; updatedPlanDetails.cuota2_pagada = true; updatedPlanDetails.cuota3_pagada = true; }
-      else if (newStatus === 'pendiente' || newStatus === 'cancelado') { updatedPlanDetails.cuota1_pagada = false; updatedPlanDetails.cuota2_pagada = false; updatedPlanDetails.cuota3_pagada = false; }
-    }
-
-    const { error } = await supabaseClient.from('orders').update({ status: newStatus, payment_plan_details: updatedPlanDetails }).eq('id', orderId);
+    const { error } = await supabaseClient.rpc('staff_update_order', {
+      p_order_id: orderId,
+      p_status: newStatus
+    });
     if(error) throw error;
-
-    allOrdersData[orderIndex].status = newStatus;
-    allOrdersData[orderIndex].payment_plan_details = updatedPlanDetails;
 
     calculateKPIs();
     loadOrders(); 
+    loadInstallments();
     showToast("Estado del pedido actualizado.");
   } catch(err) { 
     showToast("Error al actualizar: " + err.message, 'error'); 
@@ -1261,9 +1354,13 @@ async function updateOrderStatus(orderId, newStatus){
 async function updateTrackingNumber(orderId, trackingNumber) {
   try {
     if (!trackingNumber || !trackingNumber.trim()) return;
-    const { error } = await supabaseClient.from('orders').update({ tracking_number: trackingNumber.trim() }).eq('id', orderId);
+    const { error } = await supabaseClient.rpc('staff_update_tracking', {
+      p_order_id: orderId,
+      p_tracking_number: trackingNumber.trim()
+    });
     if(error) throw error;
     showToast("Número de guía guardado.");
+    loadOrders();
   } catch(err) { showToast("Error al guardar guía: " + err.message, 'error'); }
 }
 
@@ -1272,22 +1369,20 @@ function viewOrderDetails(orderId) {
   if(!o) return;
   
   let gcTotalUsdt = 0;
-  let paidUsdt = 0;
   let methodsUsed = new Set();
 
   if(o.installments) { 
     o.installments.forEach(i => { 
       if (i.method === 'gift_card') gcTotalUsdt += Number(i.amount_usdt || 0);
-      else if (i.status !== 'pendiente') {
-        paidUsdt += Number(i.amount_usdt || 0);
+      else if (i.status === 'verificado') {
         if (i.method) methodsUsed.add(i.method.replace('_', ' '));
       }
     }); 
   }
 
-  const originalTotalUsdt = (o.order_items || []).reduce((sum, item) => sum + Number(item.subtotal_usdt), 0) || Number(o.total_usdt);
-  const netTotalUsdt = Math.max(0, originalTotalUsdt - gcTotalUsdt);
-  const remainingUsdt = Math.max(0, netTotalUsdt - paidUsdt);
+  const balances = getOrderBalances(o);
+  const paidUsdt = balances.paidUsd;
+  const remainingUsdt = balances.remainingUsd;
 
   const itemsHtml = (o.order_items || []).map(item => `
     <div class="item-detail-row">
@@ -1305,11 +1400,26 @@ function viewOrderDetails(orderId) {
   let planDetailsHtml = "";
   if(o.payment_plan_details) {
     const d = o.payment_plan_details;
-    const ratio = Number(o.total_bs) / Number(o.total_usdt);
+    const ratio = Number(o.total_usdt) > 0 ? Number(o.total_bs) / Number(o.total_usdt) : 1;
     if(o.payment_plan === 'credito') {
-      planDetailsHtml = `<div style="background:var(--bg); padding:16px; border-radius:8px; margin-bottom:16px;"><h4 style="font-size:14px; margin-bottom:8px;">Detalles del Crédito</h4><p style="font-size:13px; margin-bottom:4px;">Cuota 1 (${fmtUSD(d.cuota_monto / ratio)}): ${d.cuota1_pagada ? '✅ Pagada' : '⏳ Pendiente'}</p><p style="font-size:13px; margin-bottom:4px;">Cuota 2 (${fmtUSD(d.cuota_monto / ratio)}): ${d.cuota2_pagada ? '✅ Pagada' : '⏳ Pendiente'}</p><p style="font-size:13px; margin-bottom:4px;">Cuota 3 (${fmtUSD(d.cuota_monto / ratio)}): ${d.cuota3_pagada ? '✅ Pagada' : '⏳ Pendiente'}</p></div>`;
+      if(Array.isArray(d.cuotas_usdt)) {
+        let acumulado = 0;
+        const cuotasHtml = d.cuotas_usdt.map((monto, idx) => {
+          const previo = acumulado;
+          acumulado += Number(monto);
+          const estado = paidUsdt + 0.01 >= acumulado ? '✅ Pagada' : (paidUsdt > previo + 0.01 ? '⏳ Parcial' : '⏳ Pendiente');
+          return `<p style="font-size:13px; margin-bottom:4px;">Cuota ${idx + 1} (${fmtUSD(monto)}): ${estado}</p>`;
+        }).join('');
+        planDetailsHtml = `<div style="background:var(--bg); padding:16px; border-radius:8px; margin-bottom:16px;"><h4 style="font-size:14px; margin-bottom:8px;">Detalles del Crédito</h4>${cuotasHtml}</div>`;
+      } else if(d.cuota_monto) {
+        planDetailsHtml = `<div style="background:var(--bg); padding:16px; border-radius:8px; margin-bottom:16px;"><h4 style="font-size:14px; margin-bottom:8px;">Detalles del Crédito</h4><p style="font-size:13px; margin-bottom:4px;">Cuota 1 (${fmtUSD(d.cuota_monto / ratio)}): ${d.cuota1_pagada ? '✅ Pagada' : '⏳ Pendiente'}</p><p style="font-size:13px; margin-bottom:4px;">Cuota 2 (${fmtUSD(d.cuota_monto / ratio)}): ${d.cuota2_pagada ? '✅ Pagada' : '⏳ Pendiente'}</p><p style="font-size:13px; margin-bottom:4px;">Cuota 3 (${fmtUSD(d.cuota_monto / ratio)}): ${d.cuota3_pagada ? '✅ Pagada' : '⏳ Pendiente'}</p></div>`;
+      }
     } else if (o.payment_plan === 'apartado') {
-      planDetailsHtml = `<div style="background:var(--bg); padding:16px; border-radius:8px; margin-bottom:16px;"><h4 style="font-size:14px; margin-bottom:8px;">Detalles del Apartado</h4><p style="font-size:13px; margin-bottom:4px;">Abono Inicial: ${fmtUSD(d.abono_inicial / ratio)}</p><p style="font-size:13px;">Saldo Inicial Pendiente: <strong style="color:var(--danger);">${fmtUSD(d.saldo_pendiente / ratio)}</strong></p></div>`;
+      if(d.abono_inicial_usdt !== undefined) {
+        planDetailsHtml = `<div style="background:var(--bg); padding:16px; border-radius:8px; margin-bottom:16px;"><h4 style="font-size:14px; margin-bottom:8px;">Detalles del Apartado</h4><p style="font-size:13px; margin-bottom:4px;">Abono Inicial: ${fmtUSD(d.abono_inicial_usdt)}</p></div>`;
+      } else if(d.abono_inicial !== undefined) {
+        planDetailsHtml = `<div style="background:var(--bg); padding:16px; border-radius:8px; margin-bottom:16px;"><h4 style="font-size:14px; margin-bottom:8px;">Detalles del Apartado</h4><p style="font-size:13px; margin-bottom:4px;">Abono Inicial: ${fmtUSD(d.abono_inicial / ratio)}</p><p style="font-size:13px;">Saldo Inicial Pendiente: <strong style="color:var(--danger);">${fmtUSD(d.saldo_pendiente / ratio)}</strong></p></div>`;
+      }
     }
   }
 
@@ -1347,6 +1457,12 @@ function viewOrderDetails(orderId) {
           <span>${fmtUSD(paidUsdt)}</span>
         </div>
       ` : ''}
+      ${balances.pendingUsd > 0 ? `
+        <div style="display:flex; justify-content:space-between; margin-bottom:8px; color:var(--warning);">
+          <span>⏳ Pendiente de verificación (no acreditado):</span>
+          <span>${fmtUSD(balances.pendingUsd)}</span>
+        </div>
+      ` : ''}
 
       <div style="display:flex; justify-content:space-between; border-top:1px dashed var(--border); padding-top:12px; margin-top:12px; font-weight:700;">
         <span>Saldo Restante:</span>
@@ -1374,28 +1490,59 @@ async function loadInstallments(){
 
   if(allInstallments.length === 0) { tbody.innerHTML = getEmptyRow(8, 'No hay abonos registrados.'); return; }
 
-  tbody.innerHTML = allInstallments.map(i => `
+  tbody.innerHTML = allInstallments.map(i => {
+    const methodLabel = i.method === 'gift_card' ? 'Gift Card (automático)' : (i.method || '').replaceAll('_', ' ');
+    const statusHtml = i.status === 'pendiente'
+      ? '<span style="color:orange;font-weight:bold;">En verificación</span>'
+      : (i.status === 'rechazado'
+        ? `<span style="color:var(--danger);font-weight:bold;" title="${escapeHTML(i.rejection_reason || '')}">Rechazado</span>${i.rejection_reason ? `<br><small style="color:var(--danger);">${escapeHTML(i.rejection_reason)}</small>` : ''}`
+        : '<span style="color:green;font-weight:bold;">Verificado</span>');
+    const canReview = i.status === 'pendiente' && i.method !== 'gift_card' && isAdminRole();
+    return `
     <tr>
-      <td data-label="Pedido">#${String(i.order_id).slice(0,8)}</td>
+      <td data-label="Pedido">#${String(i.order_id).slice(0,8)}<br><small>${escapeHTML(i.orders?.customer_name || '')}</small></td>
       <td data-label="Monto Bs">${fmtBs(i.amount_bs)}</td>
       <td data-label="Monto USDT">${fmtUSD(i.amount_usdt)}</td>
-      <td data-label="Método">${escapeHTML(i.method)}</td>
+      <td data-label="Método">${escapeHTML(methodLabel)}</td>
       <td data-label="Referencia">${escapeHTML(i.reference || '-')}</td>
       <td data-label="Fecha">${new Date(i.paid_at).toLocaleDateString()}</td>
-      <td data-label="Estado">${i.status === 'pendiente' ? '<span style="color:orange;font-weight:bold;">Pendiente</span>' : '<span style="color:green;">Verificado</span>'}</td>
+      <td data-label="Estado">${statusHtml}</td>
       <td data-label="Acciones">
         ${i.receipt_url ? `<button onclick="viewReceipt('${i.receipt_url}')" class="btn-sm" style="background:var(--bg); border:1px solid var(--border); display:inline-block; margin-bottom:4px; cursor:pointer;">Ver Comp.</button>` : ''}
-        ${i.status === 'pendiente' ? `<button class="btn-sm" style="background:var(--success);color:#fff; display:block; width:100%;" onclick="verifyInstallment('${i.id}')">Verificar</button>` : ''}
+        ${canReview ? `<button class="btn-sm" style="background:var(--success);color:#fff; display:inline-block; margin:2px 0; width:100%;" onclick="verifyInstallment('${i.id}')">Aprobar</button><button class="btn-sm" style="background:var(--danger);color:#fff; display:inline-block; margin:2px 0; width:100%;" onclick="rejectInstallment('${i.id}')">Rechazar</button>` : ''}
+        ${i.status === 'pendiente' && !isAdminRole() ? '<small style="color:var(--muted);">Solo un administrador puede revisar</small>' : ''}
       </td>
     </tr>
-  `).join('');
+  `;
+  }).join('');
 }
 
 async function verifyInstallment(id) {
-  if(!confirm("¿Verificar este pago? El monto se restará del saldo del cliente.")) return;
-  await supabaseClient.from('installments').update({ status: 'verificado' }).eq('id', id);
-  loadInstallments(); loadOrders();
-  showToast("Pago verificado correctamente.");
+  if(!isAdminRole()) return showToast("Solo un administrador puede aprobar pagos.", 'error');
+  if(!confirm("¿Aprobar este pago? El monto se acreditará al saldo del cliente y quedará registrado quién lo revisó.")) return;
+  try {
+    const { error } = await supabaseClient.rpc('review_order_payment', {
+      p_installment_id: id, p_decision: 'verificar', p_reason: null
+    });
+    if(error) throw error;
+    showToast("Pago aprobado y acreditado correctamente.");
+    loadInstallments(); loadOrders();
+  } catch(err) { showToast("Error al aprobar: " + err.message, 'error'); }
+}
+
+async function rejectInstallment(id) {
+  if(!isAdminRole()) return showToast("Solo un administrador puede rechazar pagos.", 'error');
+  const reason = prompt("Motivo del rechazo (se mostrará al cliente):");
+  if(reason === null) return;
+  if(reason.trim().length < 3) return showToast("Escribe un motivo de al menos 3 caracteres.", 'error');
+  try {
+    const { error } = await supabaseClient.rpc('review_order_payment', {
+      p_installment_id: id, p_decision: 'rechazar', p_reason: reason.trim()
+    });
+    if(error) throw error;
+    showToast("Pago rechazado. El saldo del cliente no cambió.");
+    loadInstallments(); loadOrders();
+  } catch(err) { showToast("Error al rechazar: " + err.message, 'error'); }
 }
 
 async function loadCoupons() {
@@ -1481,11 +1628,15 @@ function filterGiftCards(query) {
   if(filtered.length === 0) { tbody.innerHTML = getEmptyRow(6, 'No se encontraron tarjetas.'); return; }
 
   tbody.innerHTML = filtered.map(gc => {
+    const remaining = Number(gc.remaining_amount ?? (gc.is_used ? 0 : gc.amount) ?? 0);
+    const original = Number(gc.amount || 0);
     let statusHtml = '<span style="color:green;font-weight:bold;">Disponible</span>';
     let btnHtml = '';
 
     if (gc.is_used) {
       statusHtml = '<span style="color:var(--muted);font-weight:bold;">Usada</span>';
+    } else if (remaining < original) {
+      statusHtml = '<span style="color:var(--warning);font-weight:bold;">Disponible parcialmente</span>';
     } else {
       btnHtml = `<button class="btn-sm btn-delete" onclick="voidGiftCard('${gc.id}')">Anular</button>`;
     }
@@ -1494,7 +1645,7 @@ function filterGiftCards(query) {
       <tr>
         <td data-label="Código"><strong>${String(gc.id).slice(0,8).toUpperCase()}</strong></td>
         <td data-label="Cliente">${escapeHTML(gc.profile?.full_name || 'Usuario')}<br><small>${escapeHTML(gc.profile?.email || '')}</small></td>
-        <td data-label="Monto">${fmtUSD(gc.amount)}</td>
+        <td data-label="Monto"><strong>${fmtUSD(remaining)}</strong><br><small style="color:var(--muted);">Original: ${fmtUSD(original)}</small></td>
         <td data-label="Estado">${statusHtml}</td>
         <td data-label="Fecha Emisión">${new Date(gc.created_at).toLocaleDateString()}</td>
         <td data-label="Acciones">${btnHtml}</td>
@@ -1506,7 +1657,8 @@ function filterGiftCards(query) {
 async function voidGiftCard(id) {
   if(!confirm("¿Estás seguro de que deseas anular esta tarjeta? El cliente ya no podrá usarla.")) return;
   try {
-    await supabaseClient.from('gift_cards').update({ is_used: true, used_at: new Date() }).eq('id', id);
+    const { error } = await supabaseClient.from('gift_cards').update({ is_used: true, used_at: new Date(), remaining_amount: 0 }).eq('id', id);
+    if(error) throw error;
     showToast("Tarjeta anulada correctamente.");
     loadGiftCardsAdmin();
   } catch(err) { showToast("Error: " + err.message, 'error'); }
@@ -1631,7 +1783,7 @@ async function loadProducts(){
   const tbody = document.getElementById('productsTableBody');
   tbody.innerHTML = getLoadingRow(5);
 
-  const { data, error } = await supabaseClient.from('products').select('*').order('created_at', { ascending: false });
+  const { data, error } = await supabaseClient.from('products').select('*, product_variants(*)').order('created_at', { ascending: false });
   if(error) { tbody.innerHTML = getErrorRow(5, 'loadProducts()'); return; }
 
   allProducts = data || [];
@@ -1650,18 +1802,24 @@ function filterProducts(query) {
 
   if(filtered.length === 0) { tbody.innerHTML = getEmptyRow(5, 'No se encontraron productos.'); return; }
 
-  tbody.innerHTML = filtered.map(p => `
+  tbody.innerHTML = filtered.map(p => {
+    const variants = Array.isArray(p.product_variants) ? p.product_variants.filter(v => v.is_active !== false) : [];
+    const stockLabel = variants.length
+      ? variants.sort((a,b)=>String(a.size).localeCompare(String(b.size),'es',{numeric:true})).map(v => `<span style="white-space:nowrap;">${escapeHTML(v.size)}: <strong style="color:${Number(v.stock) <= 5 ? 'var(--danger)' : 'var(--text)'};">${Number(v.stock)}</strong></span>`).join(' · ')
+      : '<span style="color:var(--muted);">Sin tallas</span>';
+    return `
     <tr>
       <td data-label="Producto"><strong>${escapeHTML(p.name)}</strong></td>
       <td data-label="Categoría">${escapeHTML(p.category)}</td>
       <td data-label="Precios">${fmtUSD(p.price_usdt)}<br><small style="color:var(--muted);">${fmtBs(p.price_usdt * (bcvRate || 0))}</small></td>
-      <td data-label="Stock">${p.stock}</td>
+      <td data-label="Stock">${stockLabel}</td>
       <td data-label="Acciones">
         <button class="btn-sm btn-view" onclick="editProduct('${p.id}')">Editar</button>
         <button class="btn-sm btn-delete" onclick="deleteProduct('${p.id}')">Eliminar</button>
       </td>
     </tr>
-  `).join('');
+  `;
+  }).join('');
 }
 
 async function deleteProduct(id) {
@@ -1691,7 +1849,37 @@ async function deleteProduct(id) {
 function openProductForm(){ 
   document.getElementById('productForm').reset(); document.getElementById('pId').value=''; 
   document.getElementById('imgPreview').style.display='none'; document.getElementById('galleryPreview').innerHTML = '';
+  document.getElementById('variantStockFields').innerHTML = '';
+  renderVariantStockInputs();
   document.getElementById('productModal').classList.add('open'); 
+}
+
+function parseProductSizes() {
+  const seen = new Set();
+  return document.getElementById('pSizes').value.split(',').map(s => s.trim()).filter(s => {
+    if(!s || seen.has(s)) return false;
+    seen.add(s);
+    return true;
+  });
+}
+
+function renderVariantStockInputs(stockSeed = {}) {
+  const container = document.getElementById('variantStockFields');
+  if(!container) return;
+  const existing = {};
+  container.querySelectorAll('.variant-stock-input').forEach(inp => { existing[inp.dataset.size] = inp.value; });
+  const sizes = parseProductSizes();
+  if(sizes.length === 0) {
+    container.innerHTML = '<p style="font-size:13px; color:var(--muted); grid-column:1/-1;">Escribe las tallas para asignar su inventario.</p>';
+    return;
+  }
+  container.innerHTML = sizes.map(size => {
+    const value = stockSeed[size] !== undefined ? stockSeed[size] : (existing[size] !== undefined ? existing[size] : 0);
+    return `<label style="display:flex; align-items:center; justify-content:space-between; gap:8px; background:var(--bg); padding:10px 12px; border:1px solid var(--border); border-radius:8px; font-size:13px; font-weight:600;">
+      <span>${escapeHTML(size)}</span>
+      <input type="number" class="variant-stock-input" data-size="${escapeHTML(size)}" min="0" step="1" value="${escapeHTML(String(value))}" required style="width:80px; padding:8px; border:1px solid var(--border); border-radius:6px; font-family:inherit;">
+    </label>`;
+  }).join('');
 }
 
 function calcBsPrice() {
@@ -1702,10 +1890,16 @@ function calcBsPrice() {
 function editProduct(id){
   const p = allProducts.find(x => x.id === id); if(!p) return;
   document.getElementById('pId').value=p.id; document.getElementById('pName').value=p.name; document.getElementById('pCategory').value=p.category;
-  document.getElementById('pSizes').value=(p.sizes||[]).join(', '); document.getElementById('pPriceUsdt').value=p.price_usdt; 
+  const variants = Array.isArray(p.product_variants) ? p.product_variants.filter(v => v.is_active !== false) : [];
+  document.getElementById('pSizes').value = variants.length ? variants.map(v => v.size).join(', ') : (p.sizes || []).join(', ');
+  document.getElementById('pPriceUsdt').value=p.price_usdt; 
   calcBsPrice();
-  document.getElementById('pStock').value=p.stock; document.getElementById('pBadge').value=p.badge||''; document.getElementById('pActive').checked=p.is_active;
+  document.getElementById('pBadge').value=p.badge||''; document.getElementById('pActive').checked=p.is_active;
   document.getElementById('pDescription').value=p.description || '';
+  const stockSeed = {};
+  variants.forEach(v => { stockSeed[v.size] = Number(v.stock) || 0; });
+  document.getElementById('variantStockFields').innerHTML = '';
+  renderVariantStockInputs(stockSeed);
   
   if(p.image_url){ document.getElementById('imgPreview').src=p.image_url; document.getElementById('imgPreview').style.display='block'; } 
   else { document.getElementById('imgPreview').style.display='none'; }
@@ -1729,14 +1923,24 @@ async function saveProduct(e){
   const btn = document.getElementById('btnSaveProduct'); btn.disabled=true; btn.innerHTML = `<div class="spinner" style="border-top-color:#fff; width:18px; height:18px;"></div> Guardando...`;
   
   const id=document.getElementById('pId').value, name=document.getElementById('pName').value.trim(), category=document.getElementById('pCategory').value;
-  const sizes=document.getElementById('pSizes').value.split(',').map(s=>s.trim());
+  const sizes=parseProductSizes();
   const price_usdt=parseFloat(document.getElementById('pPriceUsdt').value), price_bs=parseFloat(document.getElementById('pPriceBs').value);
-  const stock=parseInt(document.getElementById('pStock').value), badge=document.getElementById('pBadge').value.trim();
+  const badge=document.getElementById('pBadge').value.trim();
   const description=document.getElementById('pDescription').value.trim(), is_active=document.getElementById('pActive').checked;
+  const stockBySize = {};
+  document.querySelectorAll('#variantStockFields .variant-stock-input').forEach(inp => {
+    stockBySize[inp.dataset.size] = Number(inp.value);
+  });
   
   const imageFile = document.getElementById('pImage').files[0], galleryFiles = document.getElementById('pGallery').files;
 
   try {
+    if(sizes.length === 0) throw new Error("Agrega al menos una talla.");
+    if(sizes.some(s => s.length > 50)) throw new Error("Cada talla puede tener como máximo 50 caracteres.");
+    for(const size of sizes) {
+      const stockValue = stockBySize[size];
+      if(!Number.isInteger(stockValue) || stockValue < 0) throw new Error(`Stock inválido para la talla ${size}.`);
+    }
     let image_url = null;
     if (imageFile) {
       let fileToUpload = imageFile;
@@ -1744,7 +1948,8 @@ async function saveProduct(e){
       catch(e) { console.warn("Compresión fallida, usando original:", e); }
       
       const fileName = `${Date.now()}_main.${fileToUpload.name.split('.').pop()}`;
-      await supabaseClient.storage.from('product-images').upload(fileName, fileToUpload);
+      const { error: uploadErr } = await supabaseClient.storage.from('product-images').upload(fileName, fileToUpload);
+      if(uploadErr) throw new Error("No se pudo subir la imagen principal: " + uploadErr.message);
       image_url = supabaseClient.storage.from('product-images').getPublicUrl(fileName).data.publicUrl;
     }
     let galleryUrls = [];
@@ -1756,12 +1961,13 @@ async function saveProduct(e){
         catch(e) { console.warn("Compresión galería fallida:", e); }
         
         const fileName = `${Date.now()}_gal_${i}.${fileToUpload.name.split('.').pop()}`;
-        await supabaseClient.storage.from('product-images').upload(fileName, fileToUpload);
+        const { error: uploadErr } = await supabaseClient.storage.from('product-images').upload(fileName, fileToUpload);
+        if(uploadErr) throw new Error("No se pudo subir una imagen de la galería: " + uploadErr.message);
         galleryUrls.push(supabaseClient.storage.from('product-images').getPublicUrl(fileName).data.publicUrl);
       }
     }
 
-    const productData = { name, category, sizes, price_usdt, price_bs, stock, badge, description, is_active };
+    const productData = { name, category, sizes, price_usdt, price_bs, badge, description, is_active };
     if(image_url) productData.image_url = image_url;
     else if(id) productData.image_url = allProducts.find(x=>x.id===id)?.image_url;
 
@@ -1769,8 +1975,41 @@ async function saveProduct(e){
     else if (id) productData.gallery = allProducts.find(x=>x.id===id)?.gallery || [];
     else productData.gallery = [];
 
-    if(id) await supabaseClient.from('products').update(productData).eq('id', id);
-    else await supabaseClient.from('products').insert([productData]);
+    let productId = id;
+    if(id) {
+      const { error } = await supabaseClient.from('products').update(productData).eq('id', id);
+      if(error) throw error;
+    } else {
+      const { data: inserted, error } = await supabaseClient.from('products').insert([productData]).select('id').single();
+      if(error) throw error;
+      productId = inserted.id;
+    }
+    if(!productId) throw new Error("No se obtuvo el identificador del producto.");
+
+    const variantRows = sizes.map(size => ({
+      product_id: productId,
+      size,
+      stock: stockBySize[size],
+      is_active: true,
+      updated_at: new Date().toISOString()
+    }));
+    const { error: variantsError } = await supabaseClient
+      .from('product_variants')
+      .upsert(variantRows, { onConflict: 'product_id,size' });
+    if(variantsError) throw variantsError;
+
+    const { data: currentVariants, error: readVariantsError } = await supabaseClient
+      .from('product_variants')
+      .select('id,size,is_active')
+      .eq('product_id', productId);
+    if(readVariantsError) throw readVariantsError;
+    const removed = (currentVariants || []).filter(v => v.is_active !== false && !sizes.includes(v.size));
+    for(const variant of removed) {
+      const { error } = await supabaseClient.from('product_variants')
+        .update({ is_active: false, updated_at: new Date().toISOString() })
+        .eq('id', variant.id);
+      if(error) throw error;
+    }
     
     document.getElementById('productModal').classList.remove('open'); loadProducts();
     showToast("Producto guardado exitosamente.");
@@ -1896,17 +2135,20 @@ async function viewUserDetails(userId) {
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:24px;">
       <div class="form-group" style="margin:0;">
         <label>Rol del Usuario</label>
-        <select id="udRole" onchange="updateUserRole('${user.id}', this.value)" style="font-weight:600;">
+        <select id="udRole" onchange="updateUserRole('${user.id}', this.value)" style="font-weight:600;" ${(user.role === 'super_admin' && currentUserRole !== 'super_admin') ? 'disabled' : ''}>
+          ${user.role === 'super_admin' ? '<option value="super_admin" selected disabled>Superadministrador</option>' : ''}
           <option value="cliente" ${user.role === 'cliente' ? 'selected' : ''}>Cliente Regular</option>
           <option value="vendedor" ${user.role === 'vendedor' ? 'selected' : ''}>Vendedor Mayorista</option>
-          <option value="admin" ${user.role === 'admin' ? 'selected' : ''}>Administrador</option>
+          <option value="admin" ${user.role === 'admin' ? 'selected' : ''} ${(currentUserRole !== 'super_admin' && user.role !== 'admin') ? 'disabled' : ''}>Administrador</option>
         </select>
       </div>
       <div class="form-group" style="margin:0;">
         <label>Estado de la Cuenta</label>
-        <button onclick="toggleUserStatus('${user.id}', ${!user.is_active})" class="btn-primary" style="background:${user.is_active ? 'var(--danger)' : 'var(--success)'}; margin-top:4px;">
-          ${user.is_active ? '🚫 Suspender Cuenta' : '✅ Activar Cuenta'}
-        </button>
+        ${user.role === 'super_admin' && currentUserRole !== 'super_admin'
+          ? '<p style="font-size:13px; color:var(--muted); padding:10px 0;">Solo un superadministrador puede modificar esta cuenta.</p>'
+          : `<button onclick="toggleUserStatus('${user.id}', ${!user.is_active})" class="btn-primary" style="background:${user.is_active ? 'var(--danger)' : 'var(--success)'}; margin-top:4px;">
+              ${user.is_active ? '🚫 Suspender Cuenta' : '✅ Activar Cuenta'}
+            </button>`}
       </div>
     </div>
 
@@ -1927,8 +2169,9 @@ async function viewUserDetails(userId) {
 
 async function updateUserRole(userId, newRole) {
   try {
-    const { error } = await supabaseClient.from('profiles').update({ role: newRole }).eq('id', userId);
+    const { data: updated, error } = await supabaseClient.from('profiles').update({ role: newRole }).eq('id', userId).select('id').single();
     if(error) throw error;
+    if(!updated) throw new Error("El rol no pudo actualizarse.");
     const userIdx = allUsers.findIndex(u => u.id === userId);
     if(userIdx !== -1) allUsers[userIdx].role = newRole;
     showToast("Rol de usuario actualizado.");
@@ -1939,8 +2182,9 @@ async function updateUserRole(userId, newRole) {
 async function toggleUserStatus(userId, newStatus) {
   if(!confirm(`¿Estás seguro de que deseas ${newStatus ? 'activar' : 'suspender'} esta cuenta?`)) return;
   try {
-    const { error } = await supabaseClient.from('profiles').update({ is_active: newStatus }).eq('id', userId);
+    const { data: updated, error } = await supabaseClient.from('profiles').update({ is_active: newStatus }).eq('id', userId).select('id').single();
     if(error) throw error;
+    if(!updated) throw new Error("La cuenta no pudo actualizarse.");
     const userIdx = allUsers.findIndex(u => u.id === userId);
     if(userIdx !== -1) allUsers[userIdx].is_active = newStatus;
     showToast(newStatus ? "Cuenta activada." : "Cuenta suspendida.");
@@ -1949,7 +2193,13 @@ async function toggleUserStatus(userId, newStatus) {
   } catch(err) { showToast("Error: " + err.message, 'error'); }
 }
 
-function openUserForm(){ document.getElementById('userForm').reset(); document.getElementById('userModal').classList.add('open'); }
+function openUserForm(){
+  document.getElementById('userForm').reset();
+  const roleSelect = document.getElementById('uRole');
+  roleSelect.innerHTML = '<option value="vendedor">Vendedor</option><option value="cliente">Cliente</option>'
+    + (currentUserRole === 'super_admin' ? '<option value="admin">Admin</option>' : '');
+  document.getElementById('userModal').classList.add('open');
+}
 
 async function saveUser(e){
   e.preventDefault();
@@ -1986,6 +2236,7 @@ async function saveUser(e){
 }
 
 function switchTab(name, event){ 
+  if(!isAdminRole() && !['pedidos', 'abonos'].includes(name)) return;
   document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active')); 
   document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active')); 
   event.target.classList.add('active'); 

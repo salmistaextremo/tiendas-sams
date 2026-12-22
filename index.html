@@ -538,18 +538,46 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 let bcvRate = null;
-let PRODUCTS = [], cart = [], currentFilter = "todo", selectedSize = null, currentProduct = null, currentQty = 1, paymentPlan = "contado", paymentMethod = "bs_transfer";
+let PRODUCTS = [], cart = [], currentFilter = "todo", selectedSize = null, selectedVariant = null, currentProduct = null, currentQty = 1, paymentPlan = "contado", paymentMethod = "bs_transfer";
 let isLoginMode = true, DYNAMIC_CATEGORIES = [], currentSiteConfig = {}, currentDiscount = 0, appliedCouponCode = null, userGiftCards = [], shippingStates = [], selectedShippingState = "", currentShippingCost = 0;
 let currentPage = 0; const PRODUCTS_PER_PAGE = 12; let hasMoreProducts = true, isLoadingProducts = false, currentSearchQuery = "";
+let checkoutRequestId = null;
 
 // Variables para el carrusel del hero
 let heroSlideIndex = 0;
 let heroInterval = null;
 
-try { const savedCart = localStorage.getItem('sams_cart_v1'); if (savedCart) cart = JSON.parse(savedCart); } catch(e) { console.warn("Error carrito", e); }
+try {
+  const savedCart = localStorage.getItem('sams_cart_v2');
+  if (savedCart) {
+    const parsed = JSON.parse(savedCart);
+    cart = Array.isArray(parsed) ? parsed.filter(i => i && i.variantId && Number(i.qty) > 0) : [];
+  }
+} catch(e) { console.warn("Error carrito", e); cart = []; }
 
 const fmtUSD = n => "$ " + Number(n || 0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const fmtBs = n => { if (!bcvRate) return "Bs —"; return "Bs " + Number(n || 0).toLocaleString('es-VE',{minimumFractionDigits:0,maximumFractionDigits:2}); };
+const roundMoney = n => Math.round((Number(n || 0) + Number.EPSILON) * 100) / 100;
+
+function newRequestId() {
+  if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
+  const bytes = new Uint8Array(16);
+  window.crypto.getRandomValues(bytes);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
+}
+
+function productVariants(product) {
+  return (product && Array.isArray(product.product_variants) ? product.product_variants : [])
+    .filter(v => v && v.is_active !== false)
+    .sort((a, b) => String(a.size).localeCompare(String(b.size), 'es', { numeric: true }));
+}
+
+function productStock(product) {
+  return productVariants(product).reduce((sum, v) => sum + Math.max(0, Number(v.stock) || 0), 0);
+}
 
 function escapeHTML(str) { if (!str) return ''; return String(str).replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag])); }
 function showToast(message, type = 'success') { const container = document.getElementById('toast-container'); const toast = document.createElement('div'); toast.className = `toast ${type}`; toast.innerHTML = `<span>${type === 'success' ? '✅' : '❌'}</span> <span>${escapeHTML(message)}</span>`; container.appendChild(toast); setTimeout(() => { toast.style.animation = 'fadeOut 0.3s forwards'; setTimeout(() => toast.remove(), 300); }, 3000); }
@@ -607,7 +635,7 @@ async function fetchProducts(reset = false) {
   const spinner = document.getElementById('loadMoreSpinner'); 
   if (spinner && !reset) spinner.style.display = 'block';
 
-  let query = supabaseClient.from('products').select('*').eq('is_active', true);
+  let query = supabaseClient.from('products').select('*, product_variants(*)').eq('is_active', true);
   if (currentFilter !== 'todo') query = query.eq('category', currentFilter);
   if (currentSearchQuery) query = query.ilike('name', `%${currentSearchQuery}%`);
   const from = currentPage * PRODUCTS_PER_PAGE, to = from + PRODUCTS_PER_PAGE - 1;
@@ -649,7 +677,7 @@ function renderProducts(isReset = false, list = null) {
   
   const html = products.map(p => {
     let badgeHtml = p.badge ? `<div class="badge-tag">${escapeHTML(p.badge)}</div>` : '';
-    if (p.stock <= 0) badgeHtml = `<div class="badge-tag" style="background:#111; color:#fff;">AGOTADO</div>`;
+    if (productStock(p) <= 0) badgeHtml = `<div class="badge-tag" style="background:#111; color:#fff;">AGOTADO</div>`;
 
     return `
     <div class="product-card" onclick="openProduct('${p.id}')">
@@ -698,8 +726,12 @@ const observer = new IntersectionObserver((entries) => { if (entries[0].isInters
 let productGalleryImages = [], currentProductImageIndex = 0;
 function openProduct(id){
   const p = PRODUCTS.find(x => x.id === id); if(!p) return;
-  currentProduct = p; selectedSize = (p.sizes && p.sizes[0]) || "Única"; currentQty = 1;
-  const isOutOfStock = p.stock <= 0;
+  currentProduct = p;
+  const variants = productVariants(p);
+  selectedVariant = variants.find(v => Number(v.stock) > 0) || variants[0] || null;
+  selectedSize = selectedVariant ? selectedVariant.size : null;
+  currentQty = 1;
+  const isOutOfStock = !selectedVariant || Number(selectedVariant.stock) <= 0;
   productGalleryImages = [p.image_url, ...(p.gallery || [])].filter(Boolean);
   currentProductImageIndex = 0;
   
@@ -730,9 +762,9 @@ function openProduct(id){
         <div class="dusdt">≈ ${bcvRate ? fmtBs(p.price_usdt * bcvRate) : 'Tasa no disponible'}</div>
         
         <div class="dlabel">Selecciona Talla</div>
-        <div class="sizes" id="sizesBox">${(p.sizes||[]).map(s=>`<button class="s-opt ${s===selectedSize?'selected':''}" onclick="pickSize('${escapeHTML(s)}')">${escapeHTML(s)}</button>`).join('')}</div>
+        <div class="sizes" id="sizesBox">${variants.length ? variants.map(v=>`<button class="s-opt ${selectedVariant && v.id===selectedVariant.id?'selected':''}" ${Number(v.stock)<=0?'disabled style="opacity:.45; cursor:not-allowed;"':''} onclick="pickVariant('${escapeHTML(v.id)}')">${escapeHTML(v.size)}${Number(v.stock)<=0?' — agotada':''}</button>`).join('') : '<span style="font-size:13px; color:var(--muted);">Sin tallas disponibles</span>'}</div>
         
-        <div class="dlabel">Cantidad (Disponibles: ${p.stock})</div>
+        <div class="dlabel">Cantidad (Disponibles: <span id="modalStockLabel">${selectedVariant ? Number(selectedVariant.stock) : 0}</span>)</div>
         <div class="qty" style="display:inline-flex;margin-bottom:24px; background:#f5f5f5; padding:8px 16px; border-radius:100px;"><button onclick="changeModalQty(-1)">−</button><span id="modalQty" style="margin:0 16px; font-weight:700;">1</span><button onclick="changeModalQty(1)">+</button></div>
 
         <div class="dlabel">Instrucciones Especiales</div>
@@ -747,20 +779,62 @@ function openProduct(id){
 function moveProductCarousel(d) { if(productGalleryImages.length <= 1) return; currentProductImageIndex += d; if (currentProductImageIndex >= productGalleryImages.length) currentProductImageIndex = 0; if (currentProductImageIndex < 0) currentProductImageIndex = productGalleryImages.length - 1; updateCarouselPosition(); }
 function goToProductImage(i) { currentProductImageIndex = i; updateCarouselPosition(); }
 function updateCarouselPosition() { const track = document.getElementById('productCarouselTrack'); if(track) track.style.transform = `translateX(-${currentProductImageIndex * 100}%)`; document.querySelectorAll('#carouselDots .carousel-dot').forEach((dot, i) => dot.classList.toggle('active', i === currentProductImageIndex)); }
-function pickSize(s){ selectedSize = s; document.querySelectorAll('#sizesBox .s-opt').forEach(el=>el.classList.toggle('selected', el.textContent === s)); }
-function changeModalQty(d){ if(!currentProduct) return; let newQty = currentQty + d; if (newQty > currentProduct.stock) { newQty = currentProduct.stock; showToast("Stock máximo alcanzado.", 'error'); } currentQty = Math.max(1, newQty); document.getElementById('modalQty').textContent = currentQty; }
-function addFromModal(){ if(!currentProduct || currentProduct.stock <= 0) return; addToCart(currentProduct, selectedSize, currentQty, document.getElementById('modalNote').value.trim()); closeProduct(); openCart(); }
+function pickVariant(variantId){
+  if(!currentProduct) return;
+  const variant = productVariants(currentProduct).find(v => v.id === variantId);
+  if(!variant || Number(variant.stock) <= 0) return;
+  selectedVariant = variant;
+  selectedSize = variant.size;
+  currentQty = Math.min(Math.max(1, currentQty), Math.max(1, Number(variant.stock)));
+  document.querySelectorAll('#sizesBox .s-opt').forEach(el => el.classList.toggle('selected', el.getAttribute('onclick') === `pickVariant('${variant.id}')`));
+  const label = document.getElementById('modalStockLabel');
+  const qty = document.getElementById('modalQty');
+  if(label) label.textContent = Number(variant.stock);
+  if(qty) qty.textContent = currentQty;
+}
+function changeModalQty(d){
+  if(!currentProduct || !selectedVariant) return;
+  const max = Number(selectedVariant.stock) || 0;
+  let newQty = currentQty + d;
+  if (newQty > max) { newQty = max; showToast("Stock máximo alcanzado.", 'error'); }
+  currentQty = Math.max(1, newQty);
+  document.getElementById('modalQty').textContent = currentQty;
+}
+function addFromModal(){
+  if(!currentProduct || !selectedVariant || Number(selectedVariant.stock) <= 0) return;
+  addToCart(currentProduct, selectedVariant, currentQty, document.getElementById('modalNote').value.trim());
+  closeProduct(); openCart();
+}
 function closeProduct(e){ if(e && e.target.id !== 'productModal') return; document.getElementById('productModal').classList.remove('open'); }
 
-function addToCart(product, size, qty, note = ""){
-  const existing = cart.find(i => i.productId === product.id && i.size === size && i.note === note);
-  if(existing){ const newQty = existing.qty + qty; if (newQty > product.stock) { showToast(`Solo quedan ${product.stock} unidades.`, 'error'); existing.qty = product.stock; } else { existing.qty = newQty; } } 
-  else { cart.push({ productId: product.id, name: product.name, size, qty, note, price_bs: Number(product.price_usdt * (bcvRate || 0)), price_usdt: Number(product.price_usdt), image_url: product.image_url, maxStock: product.stock }); }
+function addToCart(product, variant, qty, note = ""){
+  if(!variant || Number(variant.stock) <= 0) return;
+  const maxStock = Number(variant.stock);
+  const existing = cart.find(i => i.variantId === variant.id && i.note === note);
+  if(existing){
+    const newQty = existing.qty + qty;
+    if (newQty > maxStock) { showToast(`Solo quedan ${maxStock} unidades de la talla ${variant.size}.`, 'error'); existing.qty = maxStock; }
+    else { existing.qty = newQty; }
+    existing.maxStock = maxStock;
+    existing.price_usdt = Number(product.price_usdt);
+  } else {
+    cart.push({
+      variantId: variant.id,
+      productId: product.id,
+      name: product.name,
+      size: variant.size,
+      qty: Math.min(qty, maxStock),
+      note,
+      price_usdt: Number(product.price_usdt),
+      image_url: product.image_url,
+      maxStock
+    });
+  }
   renderCart();
 }
 
 function renderCart(){
-  localStorage.setItem('sams_cart_v1', JSON.stringify(cart));
+  localStorage.setItem('sams_cart_v2', JSON.stringify(cart));
   document.getElementById('cartCount').textContent = cart.reduce((s,i)=>s+i.qty,0);
   const body = document.getElementById('cartBody'), foot = document.getElementById('cartFoot');
   
@@ -781,16 +855,62 @@ function renderCart(){
       </div>
     </div>
   `).join('');
-  const totalUsd = cart.reduce((s,i)=>s + i.price_usdt*i.qty, 0);
+  const totalUsd = roundMoney(cart.reduce((s,i)=>s + i.price_usdt*i.qty, 0));
   foot.innerHTML = `<div class="tot-row"><span>Subtotal</span><span>${fmtUSD(totalUsd)}</span></div><div class="tot-row"><span>Total en Bs</span><span>${fmtBs(totalUsd * (bcvRate||0))}</span></div><div class="tot-row total"><span>Total</span><span>${fmtUSD(totalUsd)}</span></div><button class="btn-primary" onclick="openCheckout()">Finalizar Compra</button>`;
 }
 
-function changeQty(idx,d){ const item = cart[idx]; const newQty = item.qty + d; if (newQty > item.maxStock) { showToast(`Solo quedan ${item.maxStock} unidades.`, 'error'); return; } cart[idx].qty = newQty; if(cart[idx].qty < 1) cart.splice(idx,1); renderCart(); }
+let cartRefreshPromise = null;
+async function refreshCartFromServer(){
+  if(cart.length === 0) return;
+  if(cartRefreshPromise) return cartRefreshPromise;
+  cartRefreshPromise = (async () => {
+    const ids = [...new Set(cart.map(i => i.variantId).filter(Boolean))];
+    if(ids.length === 0) return;
+    const { data, error } = await supabaseClient
+      .from('product_variants')
+      .select('id, size, stock, is_active, products(id, name, price_usdt, image_url, is_active)')
+      .in('id', ids);
+    if(error) { console.warn('No se pudo refrescar el carrito', error.message); return; }
+    const byId = new Map((data || []).map(v => [v.id, v]));
+    const next = [];
+    let changed = false;
+    for(const item of cart){
+      const v = byId.get(item.variantId);
+      const p = v && v.products;
+      if(!v || !p || v.is_active === false || p.is_active === false || Number(v.stock) <= 0){
+        changed = true;
+        continue;
+      }
+      const maxStock = Number(v.stock);
+      const qty = Math.min(Number(item.qty) || 0, maxStock);
+      if(qty < item.qty || Number(item.price_usdt) !== Number(p.price_usdt)) changed = true;
+      if(qty > 0){
+        next.push({ ...item, name:p.name, size:v.size, image_url:p.image_url, price_usdt:Number(p.price_usdt), maxStock, qty });
+      } else {
+        changed = true;
+      }
+    }
+    cart = next;
+    renderCart();
+    if(changed) showToast('Actualizamos precios y disponibilidad de tu carrito.', 'error');
+  })();
+  try { await cartRefreshPromise; } finally { cartRefreshPromise = null; }
+}
+
+function changeQty(idx,d){
+  const item = cart[idx];
+  if(!item) return;
+  const newQty = item.qty + d;
+  if (newQty > item.maxStock) { showToast(`Solo quedan ${item.maxStock} unidades.`, 'error'); return; }
+  if(newQty < 1) cart.splice(idx,1); else cart[idx].qty = newQty;
+  renderCart();
+}
 function removeItem(idx){ cart.splice(idx,1); renderCart(); }
 function openCart(){ 
   document.getElementById('drawer').classList.add('open'); 
   document.getElementById('overlay').classList.add('open'); 
   document.body.classList.add('cart-open');
+  refreshCartFromServer();
 }
 function closeCart(){ 
   document.getElementById('drawer').classList.remove('open'); 
@@ -847,12 +967,15 @@ async function handleStoreAuth(e) {
 async function openCheckout(){
   if(cart.length === 0) return;
   if (!bcvRate) { showToast("⚠️ Tasa BCV no disponible. Recarga.", 'error'); return; }
+  await refreshCartFromServer();
+  if(cart.length === 0) return;
   const { data: { session } } = await supabaseClient.auth.getSession();
   if (!session) { closeCart(); openAuthModal(); return; }
   closeCart(); paymentPlan = "contado"; paymentMethod = "bs_transfer"; currentDiscount = 0; appliedCouponCode = null; selectedShippingState = ""; currentShippingCost = 0;
+  checkoutRequestId = newRequestId();
   
   const { data: profile } = await supabaseClient.from('profiles').select('full_name, phone, address').eq('id', session.user.id).single();
-  const { data: giftCards } = await supabaseClient.from('gift_cards').select('*').eq('user_id', session.user.id).eq('is_used', false);
+  const { data: giftCards } = await supabaseClient.from('gift_cards').select('*').eq('user_id', session.user.id).gt('remaining_amount', 0).eq('is_used', false);
   userGiftCards = giftCards || [];
 
   renderCheckout(profile || {});
@@ -870,9 +993,11 @@ function getMethodFieldsHtml(method) {
 }
 
 function renderCheckout(profile){
-  const totalUsdt = cart.reduce((s,i)=>s + i.price_usdt*i.qty, 0);
-  const totalBs = totalUsdt * (bcvRate || 0);
-  const minApartadoBs = totalBs * 0.30;
+  const totalUsdt = roundMoney(cart.reduce((s,i)=>s + i.price_usdt*i.qty, 0));
+  const totalBs = roundMoney(totalUsdt * (bcvRate || 0));
+  const minApartadoBs = roundMoney(totalBs * 0.30);
+  const creditoCuota = roundMoney(totalUsdt / 3);
+  const creditoUltima = roundMoney(totalUsdt - creditoCuota * 2);
   
   document.getElementById('checkoutModalInner').innerHTML = `
     <button class="modal-x" onclick="closeCheckout()">✕</button>
@@ -903,10 +1028,10 @@ function renderCheckout(profile){
     </div>
 
     <div id="creditFields" style="display:${paymentPlan==='credito'?'block':'none'}; margin-bottom:24px; background:var(--bg); padding:16px; border-radius:12px; border:1px solid var(--border);">
-      <p style="font-size:13px; margin-bottom:12px; font-weight:600;">Cuotas a pagar ahora:</p>
-      <label style="display:flex; align-items:center; gap:8px; margin-bottom:8px; font-size:14px;"><input type="checkbox" id="cuota1" checked onchange="updateCheckoutTotal()"> Cuota 01 (${fmtUSD(totalUsdt/3)})</label>
-      <label style="display:flex; align-items:center; gap:8px; margin-bottom:8px; font-size:14px;"><input type="checkbox" id="cuota2" onchange="updateCheckoutTotal()"> Cuota 02 (${fmtUSD(totalUsdt/3)})</label>
-      <label style="display:flex; align-items:center; gap:8px; font-size:14px;"><input type="checkbox" id="cuota3" onchange="updateCheckoutTotal()"> Cuota 03 (${fmtUSD(totalUsdt - (totalUsdt/3*2))})</label>
+      <p style="font-size:13px; margin-bottom:12px; font-weight:600;">Cuotas a pagar ahora (debes incluir la primera):</p>
+      <label style="display:flex; align-items:center; gap:8px; margin-bottom:8px; font-size:14px;"><input type="checkbox" id="cuota1" checked onchange="syncCreditInstallments(this)"> Cuota 01 (${fmtUSD(creditoCuota)})</label>
+      <label style="display:flex; align-items:center; gap:8px; margin-bottom:8px; font-size:14px;"><input type="checkbox" id="cuota2" onchange="syncCreditInstallments(this)"> Cuota 02 (${fmtUSD(creditoCuota)})</label>
+      <label style="display:flex; align-items:center; gap:8px; font-size:14px;"><input type="checkbox" id="cuota3" onchange="syncCreditInstallments(this)"> Cuota 03 (${fmtUSD(creditoUltima)})</label>
     </div>
 
     <div id="layawayFields" style="display:${paymentPlan==='apartado'?'block':'none'}; margin-bottom:24px; background:var(--bg); padding:16px; border-radius:12px; border:1px solid var(--border);">
@@ -921,8 +1046,8 @@ function renderCheckout(profile){
       <div class="dlabel">Tarjetas de Regalo</div>
       ${userGiftCards.map(gc => `
         <label class="gc-item" id="gc-label-${gc.id}" style="display:flex; align-items:center; gap:12px; background:#111; padding:12px; border-radius:12px; margin-bottom:8px; cursor:pointer; color:#ffd700; border:1px solid #333;">
-          <input type="checkbox" class="gc-checkbox" value="${gc.id}" data-amount="${gc.amount}" onchange="toggleGiftCard('${gc.id}', this)">
-          <div style="font-weight:700;">$${Number(gc.amount).toFixed(2)}</div>
+          <input type="checkbox" class="gc-checkbox" value="${gc.id}" data-amount="${Number(gc.remaining_amount || 0)}" onchange="toggleGiftCard('${gc.id}', this)">
+          <div style="font-weight:700;">Saldo: $${Number(gc.remaining_amount || 0).toFixed(2)}</div>
           <div style="font-family:monospace; font-size:11px; color:#aaa;">${String(gc.id).slice(0,8).toUpperCase()}</div>
         </label>
       `).join('')}
@@ -937,7 +1062,7 @@ function renderCheckout(profile){
     </div>
     <div id="methodFieldsContainer">${getMethodFieldsHtml(paymentMethod)}</div>
 
-    <div class="dlabel">Comprobante de Pago *</div>
+    <div class="dlabel">Comprobante de Pago <span style="font-weight:400; color:var(--muted);">(obligatorio si queda un saldo por pagar)</span></div>
     <label style="border:1px dashed var(--border); padding:16px; border-radius:12px; text-align:center; cursor:pointer; background:var(--bg); margin-bottom:24px; display:block;">
       <span id="fileNameDisplay">📸 Sube una captura del pago</span>
       <input type="file" id="fReceipt" accept="image/*" onchange="document.getElementById('fileNameDisplay').textContent = this.files[0] ? this.files[0].name : '📸 Sube una captura del pago'" style="display:none;">
@@ -1003,38 +1128,73 @@ function selPlan(p, el){
 }
 function selMethod(m, el){ paymentMethod = m; document.querySelectorAll('.method').forEach(e => e.classList.remove('selected')); el.classList.add('selected'); document.getElementById('methodFieldsContainer').innerHTML = getMethodFieldsHtml(m); }
 
+function syncCreditInstallments(changed) {
+  const c1 = document.getElementById('cuota1');
+  const c2 = document.getElementById('cuota2');
+  const c3 = document.getElementById('cuota3');
+  if(!c1 || !c2 || !c3) return;
+  if(changed && changed.id === 'cuota1' && !c1.checked) c1.checked = true;
+  if(c2.checked) c1.checked = true;
+  if(c3.checked) { c1.checked = true; c2.checked = true; }
+  if(!c2.checked) c3.checked = false;
+  if(!c1.checked) { c1.checked = true; c2.checked = false; c3.checked = false; }
+  updateCheckoutTotal();
+}
+
+function getCreditInstallmentCount() {
+  const c2 = document.getElementById('cuota2');
+  const c3 = document.getElementById('cuota3');
+  if(c3 && c3.checked) return 3;
+  if(c2 && c2.checked) return 2;
+  return 1;
+}
+
+function calculateCheckoutPreview() {
+  const subtotal = roundMoney(cart.reduce((s,i)=>s + Number(i.price_usdt) * i.qty, 0));
+  const discount = roundMoney(subtotal * (currentDiscount / 100));
+  const discounted = roundMoney(subtotal - discount);
+  const shipping = subtotal < 50 ? roundMoney(currentShippingCost) : 0;
+  const beforeGift = roundMoney(discounted + shipping);
+  let giftSelected = 0;
+  if(paymentPlan === 'contado') {
+    document.querySelectorAll('.gc-checkbox:checked').forEach(cb => {
+      giftSelected = roundMoney(giftSelected + Number(cb.getAttribute('data-amount') || 0));
+    });
+  }
+  const giftApplied = roundMoney(Math.min(beforeGift, giftSelected));
+  const cashTotal = roundMoney(Math.max(0, beforeGift - giftApplied));
+  let amountToPay = cashTotal;
+  let cuotaCount = 1;
+  if(paymentPlan === 'credito') {
+    cuotaCount = getCreditInstallmentCount();
+    const c1 = roundMoney(cashTotal / 3);
+    const c2 = c1;
+    const c3 = roundMoney(cashTotal - c1 - c2);
+    amountToPay = cuotaCount === 3 ? cashTotal : (cuotaCount === 2 ? roundMoney(c1 + c2) : c1);
+  } else if(paymentPlan === 'apartado') {
+    const abonoInputBs = parseFloat(document.getElementById('abonoAmount')?.value || 0);
+    amountToPay = (!bcvRate || isNaN(abonoInputBs)) ? 0 : roundMoney(abonoInputBs / bcvRate);
+  }
+  return { subtotal, discount, discounted, shipping, beforeGift, giftSelected, giftApplied, cashTotal, amountToPay, cuotaCount };
+}
+
 function updateCheckoutTotal() {
   if (!bcvRate) return;
-  let totalUsdt = cart.reduce((s,i)=>s + i.price_usdt*i.qty, 0);
-  if (currentDiscount > 0) totalUsdt = totalUsdt - (totalUsdt * (currentDiscount / 100));
-  let giftTotal = 0; 
-  document.querySelectorAll('.gc-checkbox:checked').forEach(cb => { giftTotal += parseFloat(cb.getAttribute('data-amount')); });
-  totalUsdt = Math.max(0, totalUsdt - giftTotal); 
-  let totalBs = totalUsdt * bcvRate;
-  const totalProductosUsd = cart.reduce((s,i)=> s + i.price_usdt * i.qty, 0);
-  if (totalProductosUsd < 50) { totalUsdt += currentShippingCost; totalBs = totalUsdt * bcvRate; }
-
-  let amountToPay = totalUsdt;
-  if (paymentPlan === 'credito') {
-    amountToPay = 0;
-    if (document.getElementById('cuota1')?.checked) amountToPay += totalUsdt/3;
-    if (document.getElementById('cuota2')?.checked) amountToPay += totalUsdt/3;
-    if (document.getElementById('cuota3')?.checked) amountToPay += totalUsdt - (totalUsdt/3*2);
-  } else if (paymentPlan === 'apartado') {
-    const abonoInputBs = parseFloat(document.getElementById('abonoAmount')?.value || 0);
-    const ratio = totalUsdt > 0 ? (totalBs / totalUsdt) : 1;
-    amountToPay = isNaN(abonoInputBs) ? 0 : (abonoInputBs / ratio);
+  const totals = calculateCheckoutPreview();
+  if(paymentPlan === 'apartado') {
+    const abonoInputBs = parseFloat(document.getElementById('abonoAmount')?.value || 0) || 0;
+    const totalBs = roundMoney(totals.cashTotal * bcvRate);
     const remaining = Math.max(0, totalBs - abonoInputBs);
     if(document.getElementById('remainingBalance')) document.getElementById('remainingBalance').textContent = fmtBs(remaining);
     const minSpan = document.querySelector('#layawayFields p:nth-child(3) strong');
     if (minSpan) minSpan.textContent = fmtBs(totalBs * 0.30);
   }
   if(document.getElementById('amountToPay')) {
-    let html = fmtUSD(amountToPay);
+    let html = fmtUSD(totals.amountToPay);
     if (currentDiscount > 0) html += ` <span style="font-size:12px; color:var(--success);">(-${currentDiscount}%)</span>`;
-    if (giftTotal > 0) html += ` <span style="font-size:12px; color:var(--success);">(-$${giftTotal})</span>`;
+    if (totals.giftApplied > 0) html += ` <span style="font-size:12px; color:var(--success);">(gift cards: -$${totals.giftApplied.toFixed(2)})</span>`;
     document.getElementById('amountToPay').innerHTML = html;
-    if(document.getElementById('amountToPayBs')) document.getElementById('amountToPayBs').textContent = fmtBs(amountToPay * bcvRate);
+    if(document.getElementById('amountToPayBs')) document.getElementById('amountToPayBs').textContent = fmtBs(totals.amountToPay * bcvRate);
   }
 }
 
@@ -1043,76 +1203,89 @@ async function submitOrder(){
   if (!bcvRate) { errBox.textContent = "Tasa BCV no disponible."; return; }
   const name = document.getElementById('fName').value.trim(), phone = document.getElementById('fPhone').value.trim(), address = document.getElementById('fAddress').value.trim();
   if (!document.getElementById('confirmPaymentCheck').checked) { errBox.textContent = "Confirma las instrucciones."; return; }
-  const fileInput = document.getElementById('fReceipt'); if (!fileInput || fileInput.files.length === 0) { errBox.textContent = "Sube tu comprobante."; return; }
-  const totalProductosUsd = cart.reduce((s,i)=> s + i.price_usdt * i.qty, 0);
+  await refreshCartFromServer();
+  if (cart.length === 0) { errBox.textContent = "Tu carrito quedó sin productos disponibles. Ciérralo y revisa el catálogo."; return; }
+  const totals = calculateCheckoutPreview();
+  const totalProductosUsd = totals.subtotal;
   if (totalProductosUsd < 50 && !selectedShippingState) { errBox.textContent = "Selecciona tu estado de envío."; return; }
 
-  const btn = document.getElementById('btnSubmitOrder'); btn.disabled = true; btn.innerHTML = `<div class="spinner" style="width:20px; height:20px; border-width:2px; margin:0; border-top-color:#fff; display:inline-block; vertical-align:middle; margin-right:8px;"></div> Procesando...`;
-
-  let totalUsdt = cart.reduce((s,i)=> s + i.price_usdt * i.qty, 0);
-  if (currentDiscount > 0) totalUsdt = totalUsdt - (totalUsdt * (currentDiscount / 100));
-  let giftTotal = 0; 
-  document.querySelectorAll('.gc-checkbox:checked').forEach(cb => { giftTotal += parseFloat(cb.getAttribute('data-amount')); });
-  totalUsdt = Math.max(0, totalUsdt - giftTotal); 
-  let totalBs = totalUsdt * bcvRate;
-  const selectedGCs = Array.from(document.querySelectorAll('.gc-checkbox:checked')).map(cb => ({ id: cb.value }));
-  
-  let planDetails = {}; let installmentsRecords = [];
-  if (paymentPlan === 'contado') { 
-    planDetails = { tipo: 'contado' }; 
-    if (totalBs > 0.1) installmentsRecords.push({ amount_bs: totalBs, reference: "Pago de contado" }); 
-  } 
-  else if (paymentPlan === 'credito') {
-    const c1 = document.getElementById('cuota1').checked, c2 = document.getElementById('cuota2').checked, c3 = document.getElementById('cuota3').checked;
-    const cuotaBs = totalBs / 3; planDetails = { cuota_monto: cuotaBs, cuota1_pagada: c1, cuota2_pagada: c2, cuota3_pagada: c3 };
-    if (c1) installmentsRecords.push({ amount_bs: cuotaBs, reference: "Cuota 01" }); 
-    if (c2) installmentsRecords.push({ amount_bs: cuotaBs, reference: "Cuota 02" }); 
-    if (c3) installmentsRecords.push({ amount_bs: totalBs - cuotaBs*2, reference: "Cuota 03" });
-  } else if (paymentPlan === 'apartado') {
-    const abono = parseFloat(document.getElementById('abonoAmount').value); const minAbono = totalBs * 0.30;
-    if (isNaN(abono) || abono <= 0) { errBox.textContent = "Ingresa un abono válido."; btn.disabled=false; btn.textContent="Confirmar Pedido"; return; }
-    if (abono < minAbono) { errBox.textContent = `El abono mínimo es del 30% (${fmtBs(minAbono)}).`; btn.disabled=false; btn.textContent="Confirmar Pedido"; return; }
-    if (abono > totalBs) { errBox.textContent = "El abono no puede superar el total."; btn.disabled=false; btn.textContent="Confirmar Pedido"; return; }
-    planDetails = { abono_inicial: abono, saldo_pendiente: totalBs - abono }; installmentsRecords.push({ amount_bs: abono, reference: "Abono inicial" });
+  let initialPaymentUsdt = null;
+  if (paymentPlan === 'apartado') {
+    const abonoBs = parseFloat(document.getElementById('abonoAmount').value);
+    const totalBs = roundMoney(totals.cashTotal * bcvRate);
+    const minAbonoBs = roundMoney(totalBs * 0.30);
+    if (isNaN(abonoBs) || abonoBs <= 0) { errBox.textContent = "Ingresa un abono válido."; return; }
+    if (abonoBs < minAbonoBs) { errBox.textContent = `El abono mínimo es del 30% (${fmtBs(minAbonoBs)}).`; return; }
+    if (abonoBs > totalBs + 0.01) { errBox.textContent = "El abono no puede superar el total."; return; }
+    initialPaymentUsdt = roundMoney(abonoBs / bcvRate);
   }
+
+  const fileInput = document.getElementById('fReceipt');
+  const needsReceipt = totals.amountToPay > 0.001;
+  if (needsReceipt && (!fileInput || fileInput.files.length === 0)) { errBox.textContent = "Sube tu comprobante."; return; }
+  if (!checkoutRequestId) checkoutRequestId = newRequestId();
+  const btn = document.getElementById('btnSubmitOrder'); btn.disabled = true; btn.innerHTML = `<div class="spinner" style="width:20px; height:20px; border-width:2px; margin:0; border-top-color:#fff; display:inline-block; vertical-align:middle; margin-right:8px;"></div> Procesando...`;
 
   try {
     const { data: { session } } = await supabaseClient.auth.getSession(); if (!session) throw new Error("Sesión expirada.");
-    btn.innerHTML = `<div class="spinner" style="width:20px; height:20px; border-width:2px; margin:0; border-top-color:#fff; display:inline-block; vertical-align:middle; margin-right:8px;"></div> Subiendo comprobante...`;
-    const file = fileInput.files[0]; 
-    let compressed = file; 
-    try { compressed = await imageCompression(file, { maxSizeMB: 0.5, maxWidthOrHeight: 1000, useWebWorker: true }); } catch(e) {}
-    const ext = compressed.name.split('.').pop(); 
-    const fileName = `${session.user.id}/receipt_${Date.now()}.${ext}`;
-    const { error: uploadError } = await supabaseClient.storage.from('receipts').upload(fileName, compressed); 
-    if (uploadError) throw new Error("Error al subir comprobante: " + uploadError.message);
+    let fileName = null;
+    if (needsReceipt) {
+      btn.innerHTML = `<div class="spinner" style="width:20px; height:20px; border-width:2px; margin:0; border-top-color:#fff; display:inline-block; vertical-align:middle; margin-right:8px;"></div> Subiendo comprobante...`;
+      const file = fileInput.files[0];
+      let compressed = file;
+      try { compressed = await imageCompression(file, { maxSizeMB: 0.5, maxWidthOrHeight: 1000, useWebWorker: true }); } catch(e) {}
+      if (!compressed.type || !compressed.type.startsWith('image/')) throw new Error("El comprobante debe ser una imagen.");
+      const ext = (compressed.name.split('.').pop() || 'jpg').toLowerCase();
+      fileName = `${session.user.id}/receipt_${Date.now()}.${ext}`;
+      const { error: uploadError } = await supabaseClient.storage.from('receipts').upload(fileName, compressed);
+      if (uploadError) throw new Error("Error al subir comprobante: " + uploadError.message);
+    }
     
     btn.innerHTML = `<div class="spinner" style="width:20px; height:20px; border-width:2px; margin:0; border-top-color:#fff; display:inline-block; vertical-align:middle; margin-right:8px;"></div> Registrando pedido...`;
-    const itemsPayload = cart.map(i => ({ product_id: i.productId, size: i.size, quantity: i.qty, custom_note: i.note || null }));
+    const itemsPayload = cart.map(i => ({ variant_id: i.variantId, quantity: i.qty, custom_note: i.note || null }));
+    const selectedGCs = paymentPlan === 'contado' ? Array.from(document.querySelectorAll('.gc-checkbox:checked')).map(cb => cb.value) : [];
 
-    const { data, error } = await supabaseClient.rpc('create_order', {
-      p_customer_name: name, p_customer_phone: phone, p_customer_address: address, p_payment_plan: paymentPlan, p_payment_method: paymentMethod, p_receipt_url: fileName, p_items: itemsPayload, p_exchange_rate: bcvRate, p_payment_plan_details: planDetails, p_installments: installmentsRecords.map(r => ({ amount_bs: r.amount_bs, reference: r.reference })), p_discount_percent: currentDiscount, p_coupon_code: appliedCouponCode || null, p_gift_card_ids: selectedGCs, p_shipping_state: selectedShippingState || null
+    const { data, error } = await supabaseClient.rpc('create_order_v2', {
+      p_request_id: checkoutRequestId,
+      p_customer_name: name,
+      p_customer_phone: phone,
+      p_customer_address: address,
+      p_payment_plan: paymentPlan,
+      p_payment_method: paymentMethod,
+      p_receipt_url: fileName,
+      p_items: itemsPayload,
+      p_coupon_code: appliedCouponCode || null,
+      p_gift_card_ids: selectedGCs,
+      p_shipping_state: totalProductosUsd < 50 ? selectedShippingState : null,
+      p_initial_installments: paymentPlan === 'credito' ? getCreditInstallmentCount() : 1,
+      p_initial_payment_usdt: initialPaymentUsdt
     });
 
     if (error) throw error;
     const shortId = String(data.order_id).slice(0,8).toUpperCase();
     const telefonoAdmin = (currentSiteConfig.whatsapp_number || "584243351245").replace(/\D/g, '');
-    let msjText = `¡Hola! Acabo de registrar un pedido.\n\n*Pedido:* ${shortId}\n*Cliente:* ${name}\n*Total:* ${fmtUSD(data.total_usdt)} (${fmtBs(data.total_bs)})\n\nAcabo de subir mi comprobante. ¡Gracias!`;
+    const needsWhatsAppNotice = data.status === 'pendiente';
+    const msjText = needsWhatsAppNotice
+      ? `¡Hola! Acabo de registrar un pedido.\n\n*Pedido:* ${shortId}\n*Cliente:* ${name}\n*Total:* ${fmtUSD(data.total_usdt)} (${fmtBs(data.total_bs)})\n\nAcabo de subir mi comprobante. ¡Gracias!`
+      : `¡Hola! Acabo de registrar un pedido.\n\n*Pedido:* ${shortId}\n*Cliente:* ${name}\n*Total:* ${fmtUSD(data.total_usdt)}`;
+    const notifyButton = needsWhatsAppNotice
+      ? `<a href="https://wa.me/${telefonoAdmin}?text=${encodeURIComponent(msjText)}" target="_blank" class="btn-primary" style="background:#25D366; color:#fff; text-decoration:none; margin-bottom:12px;">Notificar Pago por WhatsApp</a>`
+      : '';
     
     document.getElementById('checkoutModalInner').innerHTML = `
       <div class="msg" style="text-align:center; padding:40px 20px;">
         <div style="font-size:64px; margin-bottom:16px;">🎉</div>
         <h3 style="font-size:24px; font-weight:800; margin-bottom:8px;">¡Pedido Registrado!</h3>
-        <p style="font-size:15px; color:var(--muted); margin-bottom: 24px;">Número: <strong>#${shortId}</strong></p>
-        <a href="https://wa.me/${telefonoAdmin}?text=${encodeURIComponent(msjText)}" target="_blank" class="btn-primary" style="background:#25D366; color:#fff; text-decoration:none; margin-bottom:12px;">Notificar Pago por WhatsApp</a>
+        <p style="font-size:15px; color:var(--muted); margin-bottom: 24px;">Número: <strong>#${shortId}</strong><br>Estado: <strong>${needsWhatsAppNotice ? 'Pago en verificación' : 'Verificado'}</strong></p>
+        ${notifyButton}
         <a href="/portal.html" class="btn-primary" style="background:#f0f0f0; color:#111; text-decoration:none;">Ir a Mis Pedidos</a>
       </div>
     `;
-    cart = []; renderCart(); currentDiscount = 0; appliedCouponCode = null; userGiftCards = []; 
+    cart = []; renderCart(); currentDiscount = 0; appliedCouponCode = null; userGiftCards = []; checkoutRequestId = null;
   } catch (err) {
     btn.disabled = false; btn.textContent = "Confirmar Pedido"; errBox.textContent = "";
     const errorMsg = err.message || "Error desconocido";
-    if (errorMsg.includes("Stock insuficiente")) { showToast(errorMsg, 'error'); closeCheckout(); fetchProducts(true); } 
+    if (errorMsg.includes("Stock insuficiente")) { showToast(errorMsg, 'error'); closeCheckout(); fetchProducts(true); refreshCartFromServer(); }
     else { errBox.textContent = "Error: " + errorMsg.replace("Error: ", ""); showToast("Ocurrió un error al procesar tu pedido.", 'error'); }
   }
 }
@@ -1141,9 +1314,9 @@ function startHeroCarousel() {
       if (currentSiteConfig.hero_details && currentSiteConfig.hero_details[heroSlideIndex]) {
         const d = currentSiteConfig.hero_details[heroSlideIndex];
         document.getElementById('heroBadge1').textContent = d.badge || '';
-        document.getElementById('heroTitle1').innerHTML = (d.title || '').replace(/\n/g, '<br>');
+        document.getElementById('heroTitle1').innerHTML = escapeHTML(d.title || '').replace(/\n/g, '<br>');
         document.getElementById('heroDesc1').textContent = d.desc || '';
-        document.getElementById('heroBtn1').innerHTML = (d.btn_text || 'Comprar Ahora') + ' <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>';
+        document.getElementById('heroBtn1').innerHTML = escapeHTML(d.btn_text || 'Comprar Ahora') + ' <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>';
       }
       
       heroContent.style.opacity = 1; // Mostrar textos
@@ -1237,9 +1410,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       const btn = document.getElementById('heroBtn1');
 
       badge.textContent = config.hero_details[0].badge || '';
-      title.innerHTML = (config.hero_details[0].title || '').replace(/\n/g, '<br>');
+      title.innerHTML = escapeHTML(config.hero_details[0].title || '').replace(/\n/g, '<br>');
       desc.textContent = config.hero_details[0].desc || '';
-      btn.innerHTML = (config.hero_details[0].btn_text || 'Comprar Ahora') + ' <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>';
+      btn.innerHTML = escapeHTML(config.hero_details[0].btn_text || 'Comprar Ahora') + ' <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>';
       
       badge.style.visibility = 'visible';
       title.style.visibility = 'visible';
@@ -1284,6 +1457,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     setTimeout(() => { openProduct(productId); }, 1000);
   }
 });
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(err => console.warn('No se pudo registrar el service worker:', err));
+  });
+}
 </script>
 </body>
 </html>

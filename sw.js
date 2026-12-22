@@ -1,9 +1,9 @@
 /**
  * Tiendas Sam's — Service Worker
- * Versión: v5 (2026-11) - Fix CSP y CDN Caching
+ * Versión: v6 (2026-12) - Exclusión de administración y caché de seguridad
  */
 
-const CACHE_NAME = 'tiendas-sams-v5';
+const CACHE_NAME = 'tiendas-sams-v6';
 
 const PRECACHE_ASSETS = [
   '/',
@@ -66,7 +66,9 @@ self.addEventListener('fetch', (event) => {
 
   // Ignorar Supabase
   if (NEVER_CACHE_HOSTS.some(host => url.hostname.includes(host))) return;
-  if (url.pathname === '/admin.html') return;
+  // Vercel usa cleanUrls: el panel puede llegar como /admin o /admin.html.
+  // Nunca debe pasar por el service worker ni quedar en caché.
+  if (url.pathname === '/admin' || url.pathname === '/admin.html' || url.pathname.startsWith('/admin/')) return;
 
   // A) Navegación HTML -> Network First
   const isNavigation = request.mode === 'navigate' || (request.headers.get('accept') || '').includes('text/html');

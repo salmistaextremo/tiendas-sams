@@ -390,8 +390,9 @@
     <p style="font-size:14px; color:var(--muted); margin-bottom:24px;">Ingresa el monto y sube tu comprobante.</p>
     
     <div class="field">
-      <label>Monto a pagar (Bs) *</label>
+      <label id="payAmountLabel">Monto a pagar (Bs) *</label>
       <input type="number" id="payAmount" min="1" step="0.01">
+      <p id="payAmountHelp" style="font-size:12px; color:var(--muted); margin-top:6px;"></p>
     </div>
     
     <div class="field">
@@ -442,6 +443,23 @@
   </div>
 </div>
 
+<div class="modal-wrap" id="recoveryModal" style="z-index:100000;" aria-modal="true" role="dialog" aria-labelledby="recoveryTitle">
+  <div class="modal">
+    <h3 id="recoveryTitle" style="font-size:24px; margin-bottom:8px;">Define tu nueva contraseña</h3>
+    <p style="font-size:14px; color:var(--muted); margin-bottom:24px;">Ingresa y confirma la contraseña que usarás para entrar a tu cuenta.</p>
+    <div class="field">
+      <label>Nueva contraseña *</label>
+      <input type="password" id="recoveryPassword" minlength="6" maxlength="72" autocomplete="new-password">
+    </div>
+    <div class="field">
+      <label>Confirmar contraseña *</label>
+      <input type="password" id="recoveryPasswordConfirm" minlength="6" maxlength="72" autocomplete="new-password">
+    </div>
+    <button class="btn-primary" id="btnRecoveryPassword" onclick="completePasswordRecovery()">Guardar contraseña</button>
+    <div id="recoveryError" class="err"></div>
+  </div>
+</div>
+
 <div id="toast-container" aria-live="polite" aria-atomic="true"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -462,6 +480,11 @@ const statusLabels = {
   'cuota3_confirmada': 'Cuota 3 Confirmada', 
   'registro_pago': 'Registro de Pago', 
   'cancelado': 'Cancelado' 
+};
+const paymentStatusLabels = {
+  'pendiente': 'En verificación',
+  'verificado': 'Verificado',
+  'rechazado': 'Rechazado'
 };
 
 let bcvRate = null;
@@ -487,6 +510,7 @@ const fmtBs = n => {
   if (!bcvRate) return "Bs —";
   return "Bs " + Number(n || 0).toLocaleString('es-VE',{minimumFractionDigits:0,maximumFractionDigits:2});
 };
+const roundMoney = n => Math.round((Number(n || 0) + Number.EPSILON) * 100) / 100;
 
 let currentUserId = null;
 let currentUserEmail = null;
@@ -547,6 +571,36 @@ async function recoverPassword() {
   if (error) showToast("Error: " + error.message, 'error');
   else showToast("Revisa tu correo. Te enviamos un enlace para cambiar la contraseña.");
 }
+
+async function completePasswordRecovery() {
+  const password = document.getElementById('recoveryPassword').value;
+  const confirmation = document.getElementById('recoveryPasswordConfirm').value;
+  const errorBox = document.getElementById('recoveryError');
+  const btn = document.getElementById('btnRecoveryPassword');
+  errorBox.textContent = "";
+  if (password.length < 6) { errorBox.textContent = "La contraseña debe tener al menos 6 caracteres."; return; }
+  if (password !== confirmation) { errorBox.textContent = "Las contraseñas no coinciden."; return; }
+  btn.disabled = true; btn.textContent = "Guardando...";
+  try {
+    const { error } = await supabaseClient.auth.updateUser({ password });
+    if (error) throw error;
+    document.getElementById('recoveryModal').classList.remove('open');
+    document.getElementById('recoveryPassword').value = "";
+    document.getElementById('recoveryPasswordConfirm').value = "";
+    showToast("Contraseña actualizada. Ya puedes usar tu cuenta.");
+  } catch (error) {
+    errorBox.textContent = error.message;
+  } finally {
+    btn.disabled = false; btn.textContent = "Guardar contraseña";
+  }
+}
+
+supabaseClient.auth.onAuthStateChange((event) => {
+  if (event === 'PASSWORD_RECOVERY') {
+    document.getElementById('recoveryError').textContent = "";
+    document.getElementById('recoveryModal').classList.add('open');
+  }
+});
 
 async function handleAuth(e, mode) {
   e.preventDefault();
@@ -615,7 +669,16 @@ async function checkSession() {
     document.getElementById('dashboardScreen').style.display = 'flex';
     document.getElementById('bottomNav').style.display = 'flex'; 
     
-    const { data: profile } = await supabaseClient.from('profiles').select('full_name').eq('id', user.id).single();
+    const { data: profile } = await supabaseClient.from('profiles').select('full_name, is_active').eq('id', user.id).single();
+    if(profile && profile.is_active === false) {
+      await supabaseClient.auth.signOut();
+      currentUserId = null; currentUserEmail = null;
+      document.getElementById('authScreen').style.display = 'flex';
+      document.getElementById('dashboardScreen').style.display = 'none';
+      document.getElementById('bottomNav').style.display = 'none';
+      showToast('Tu cuenta está inactiva. Contacta a la tienda para reactivarla.', 'error');
+      return;
+    }
     document.getElementById('userNameDisplay').textContent = profile?.full_name || user.user_metadata?.full_name || user.email;
     
     const { data: config } = await supabaseClient.from('site_config').select('*').eq('id', 1).single();
@@ -712,7 +775,7 @@ async function renderGiftCards() {
   const list = document.getElementById('ordersList');
   list.innerHTML = `<div style="text-align:center; padding: 60px 20px;"><div class="spinner"></div><p style="color: var(--muted); font-weight: 500;">Cargando tarjetas...</p></div>`;
   
-  const { data: cards, error } = await supabaseClient.from('gift_cards').select('*').eq('user_id', currentUserId).eq('is_used', false).order('created_at', { ascending: false });
+  const { data: cards, error } = await supabaseClient.from('gift_cards').select('*').eq('user_id', currentUserId).eq('is_used', false).gt('remaining_amount', 0).order('created_at', { ascending: false });
   
   if (error) { 
     list.innerHTML = `<div class="error-state"><div class="error-title">Error al cargar tarjetas</div><p class="error-sub">${escapeHTML(error.message)}</p><button class="btn-retry" onclick="renderGiftCards()">Reintentar</button></div>`; 
@@ -739,8 +802,8 @@ async function renderGiftCards() {
         <div style="background: linear-gradient(135deg, #111111 0%, #222222 100%); border-radius: 20px; padding: 24px; color: #ffd700; position: relative; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.5); min-height: 180px; border: 1px solid #333; display: flex; flex-direction: column; justify-content: space-between;">
           <img src="https://zxhufobqfxmbjpneyiam.supabase.co/storage/v1/object/public/brand-assets/logo.png" style="height: 30px; filter: brightness(0) invert(1); object-fit: contain;">
           <div>
-            <div style="font-size: 42px; font-weight: 800; margin: 12px 0 4px 0; letter-spacing: -1px;">$${Number(c.amount).toFixed(2)}</div>
-            <div style="font-size: 13px; font-weight: 600; color: #aaa;">Tarjeta de Regalo</div>
+            <div style="font-size: 42px; font-weight: 800; margin: 12px 0 4px 0; letter-spacing: -1px;">$${Number(c.remaining_amount || 0).toFixed(2)}</div>
+            <div style="font-size: 13px; font-weight: 600; color: #aaa;">Saldo disponible de Tarjeta de Regalo</div>
           </div>
           <div style="font-family: monospace; font-size: 12px; background: rgba(255,215,0,0.1); border: 1px solid rgba(255,215,0,0.3); color: #ffd700; padding: 6px 12px; border-radius: 100px; display: inline-block; margin-top: 16px; letter-spacing: 1px;">${String(c.id).slice(0,8).toUpperCase()}</div>
         </div>
@@ -749,12 +812,73 @@ async function renderGiftCards() {
   `;
 }
 
+function closeReceiptModal() {
+  const modal = document.getElementById('receiptModal');
+  if(modal) modal.classList.remove('open');
+  const body = document.getElementById('receiptModalBody');
+  if(body) body.replaceChildren();
+}
+
+function ensureReceiptModal() {
+  let modal = document.getElementById('receiptModal');
+  if(modal) return modal;
+  modal = document.createElement('div');
+  modal.id = 'receiptModal';
+  modal.className = 'modal-wrap';
+  modal.addEventListener('click', event => { if(event.target === modal) closeReceiptModal(); });
+  const box = document.createElement('div');
+  box.className = 'modal';
+  box.style.maxWidth = '820px';
+  const close = document.createElement('button');
+  close.type = 'button'; close.className = 'modal-x'; close.setAttribute('aria-label', 'Cerrar comprobante'); close.textContent = '✕';
+  close.addEventListener('click', closeReceiptModal);
+  const title = document.createElement('h3');
+  title.textContent = 'Comprobante de pago';
+  title.style.cssText = 'font-size:22px; margin:0 40px 18px 0;';
+  const body = document.createElement('div');
+  body.id = 'receiptModalBody';
+  body.style.cssText = 'min-height:120px; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:12px;';
+  box.append(close, title, body);
+  modal.appendChild(box);
+  document.body.appendChild(modal);
+  return modal;
+}
+
 async function viewReceipt(fileName) {
   if(!fileName) return showToast("No hay comprobante.", 'error');
-  if(fileName.startsWith('http')) { window.open(fileName, '_blank'); return; }
-  const { data, error } = await supabaseClient.storage.from('receipts').createSignedUrl(fileName, 3600);
-  if(error) return showToast("Error al cargar comprobante: " + error.message, 'error');
-  window.open(data.signedUrl, '_blank');
+  const modal = ensureReceiptModal();
+  const body = document.getElementById('receiptModalBody');
+  const loading = document.createElement('p');
+  loading.textContent = 'Cargando comprobante…'; loading.style.color = 'var(--muted)';
+  body.replaceChildren(loading);
+  modal.classList.add('open');
+  try {
+    let url = fileName;
+    if(!fileName.startsWith('http')) {
+      const { data, error } = await supabaseClient.storage.from('receipts').createSignedUrl(fileName, 3600);
+      if(error) throw error;
+      url = data.signedUrl;
+    }
+    const img = document.createElement('img');
+    img.src = url; img.alt = 'Comprobante de pago';
+    img.style.cssText = 'display:block; max-width:100%; max-height:72vh; width:auto; border-radius:8px; box-shadow:0 4px 18px rgba(0,0,0,.12);';
+    img.addEventListener('error', () => {
+      const errorText = document.createElement('p');
+      errorText.textContent = 'No se pudo mostrar la imagen del comprobante.';
+      errorText.style.color = 'var(--danger)';
+      body.replaceChildren(errorText);
+    });
+    const link = document.createElement('a');
+    link.href = url; link.target = '_blank'; link.rel = 'noopener noreferrer';
+    link.textContent = 'Abrir en pestaña nueva';
+    link.style.cssText = 'font-size:13px; color:var(--muted); text-decoration:underline;';
+    body.replaceChildren(img, link);
+  } catch(error) {
+    const errorText = document.createElement('p');
+    errorText.textContent = 'Error al cargar el comprobante: ' + error.message;
+    errorText.style.color = 'var(--danger)';
+    body.replaceChildren(errorText);
+  }
 }
 
 function renderFilteredOrders() {
@@ -798,7 +922,11 @@ function renderFilteredOrders() {
       }); 
     }
     
-    const remainingUsdt = Math.max(0, Number(o.total_usdt) - abonadoUsdt - pendienteUsdt);
+    // El saldo pendiente solo lo reduce el dinero ya verificado. Los pagos en
+    // verificación se muestran aparte y el servidor los reserva para evitar
+    // que el cliente envíe dos veces el mismo saldo.
+    const remainingUsdt = Math.max(0, Number(o.total_usdt) - abonadoUsdt);
+    const availableUsdt = Math.max(0, remainingUsdt - pendienteUsdt);
     const remainingBs = remainingUsdt * (bcvRate || 0);
     const isPaid = remainingUsdt <= 0.1;
     const statusClass = `status-${o.status}`, statusText = statusLabels[o.status] || o.status;
@@ -819,27 +947,63 @@ function renderFilteredOrders() {
     let planDetailsHtml = "";
     if(o.payment_plan_details) {
       const d = o.payment_plan_details;
-      const ratio = Number(o.total_bs) / Number(o.total_usdt);
+      const ratio = Number(o.total_usdt) > 0 ? Number(o.total_bs) / Number(o.total_usdt) : 1;
       if(o.payment_plan === 'credito') {
-        planDetailsHtml = `<div class="plan-details-box"><strong>Plan de Crédito (3 cuotas de ${fmtUSD(d.cuota_monto / ratio)}):</strong><br>Cuota 1: ${d.cuota1_pagada ? '✅ Pagada' : '⏳ Pendiente'}<br>Cuota 2: ${d.cuota2_pagada ? '✅ Pagada' : '⏳ Pendiente'}<br>Cuota 3: ${d.cuota3_pagada ? '✅ Pagada' : '⏳ Pendiente'}</div>`;
+        if(Array.isArray(d.cuotas_usdt)) {
+          let acumulado = 0;
+          const cuotasHtml = d.cuotas_usdt.map((monto, idx) => {
+            const previo = acumulado;
+            acumulado += Number(monto);
+            const estado = abonadoUsdt + 0.01 >= acumulado ? '✅ Pagada' : (abonadoUsdt > previo + 0.01 ? '⏳ Parcial' : '⏳ Pendiente');
+            return `Cuota ${idx + 1} (${fmtUSD(monto)}): ${estado}`;
+          }).join('<br>');
+          planDetailsHtml = `<div class="plan-details-box"><strong>Plan de Crédito en 3 cuotas:</strong><br>${cuotasHtml}</div>`;
+        } else if(d.cuota_monto) {
+          planDetailsHtml = `<div class="plan-details-box"><strong>Plan de Crédito (3 cuotas de ${fmtUSD(d.cuota_monto / ratio)}):</strong><br>Cuota 1: ${d.cuota1_pagada ? '✅ Pagada' : '⏳ Pendiente'}<br>Cuota 2: ${d.cuota2_pagada ? '✅ Pagada' : '⏳ Pendiente'}<br>Cuota 3: ${d.cuota3_pagada ? '✅ Pagada' : '⏳ Pendiente'}</div>`;
+        }
       } else if (o.payment_plan === 'apartado') {
-        planDetailsHtml = `<div class="plan-details-box"><strong>Plan de Apartado:</strong><br>Abono Inicial: ${fmtUSD(d.abono_inicial / ratio)}<br>Saldo Pendiente inicial: <strong style="color:var(--danger);">${fmtUSD(d.saldo_pendiente / ratio)}</strong></div>`;
+        if(d.abono_inicial_usdt !== undefined) {
+          planDetailsHtml = `<div class="plan-details-box"><strong>Plan de Apartado:</strong><br>Abono Inicial: ${fmtUSD(d.abono_inicial_usdt)}</div>`;
+        } else if(d.abono_inicial !== undefined) {
+          planDetailsHtml = `<div class="plan-details-box"><strong>Plan de Apartado:</strong><br>Abono Inicial: ${fmtUSD(d.abono_inicial / ratio)}<br>Saldo Pendiente inicial: <strong style="color:var(--danger);">${fmtUSD(d.saldo_pendiente / ratio)}</strong></div>`;
+        }
       }
     }
 
-    const canPay = remainingUsdt > 0.1 && (o.payment_plan === 'credito' || o.payment_plan === 'apartado') && bcvRate;
+    const methodNames = { bs_pago_movil: 'Pago Móvil', bs_transfer: 'Transferencia Banesco', usdt_binance: 'USDT (Binance)' };
+    const paymentRows = (o.installments || [])
+      .filter(i => i.method !== 'gift_card')
+      .slice()
+      .sort((a, b) => new Date(a.paid_at || 0) - new Date(b.paid_at || 0));
+    const paymentHistoryHtml = paymentRows.length ? `
+      <div class="plan-details-box">
+        <strong>Historial de pagos y abonos:</strong>
+        ${paymentRows.map(i => {
+          const color = i.status === 'verificado' ? 'var(--success)' : (i.status === 'rechazado' ? 'var(--danger)' : 'var(--warning)');
+          const label = paymentStatusLabels[i.status] || i.status;
+          return `<div style="display:flex; justify-content:space-between; gap:12px; margin-top:8px; flex-wrap:wrap;">
+            <span>${new Date(i.paid_at).toLocaleDateString('es-VE')} · ${escapeHTML(methodNames[i.method] || i.method)}</span>
+            <span>${fmtUSD(i.amount_usdt)} · <strong style="color:${color};">${label}</strong></span>
+            ${i.status === 'rechazado' && i.rejection_reason ? `<div style="width:100%; font-size:12px; color:var(--danger);">Motivo: ${escapeHTML(i.rejection_reason)}</div>` : ''}
+          </div>`;
+        }).join('')}
+      </div>` : '';
+
+    const canPay = availableUsdt > 0.1 && !['cancelado', 'enviado', 'entregado'].includes(o.status) && (o.payment_plan === 'credito' || o.payment_plan === 'apartado') && bcvRate;
     
     let payButtonHtml = '';
     if (canPay) {
       payButtonHtml = `
         <div>
-          <button class="btn-primary" style="background:var(--text); color:#fff; width:auto; padding:12px 24px; border-radius:100px;" onclick="openPaymentModal('${o.id}', ${remainingBs})">💸 Realizar Pago / Abono</button>
-          ${pendienteUsdt > 0 ? `<p style="color:var(--warning); font-size:13px; margin-top:8px;">⏳ Tienes un pago de ${fmtUSD(pendienteUsdt)} pendiente por verificar.</p>` : ''}
+          <button class="btn-primary" style="background:var(--text); color:#fff; width:auto; padding:12px 24px; border-radius:100px;" onclick="openPaymentModal('${o.id}', ${availableUsdt})">💸 Realizar Pago / Abono</button>
         </div>
       `;
     } else if (remainingUsdt > 0.1 && !bcvRate) {
       payButtonHtml = `<p style="color:var(--danger); font-size:13px;">⚠️ Tasa BCV no disponible. Recarga en unos minutos.</p>`;
     }
+    const pendingNoticeHtml = pendienteUsdt > 0.01
+      ? `<p style="color:var(--warning); font-size:13px; margin-top:8px;">⏳ Tienes ${fmtUSD(pendienteUsdt)} en verificación. No reduce tu saldo; el monto disponible para un nuevo abono es ${fmtUSD(availableUsdt)}.</p>`
+      : '';
 
     let receiptIconHtml = '';
     if (o.receipt_url) {
@@ -866,6 +1030,7 @@ function renderFilteredOrders() {
         <div class="order-body">
           <div class="order-items">${itemsHtml}</div>
           ${planDetailsHtml}
+          ${paymentHistoryHtml}
 
           ${o.tracking_number ? `
             <div style="background:#f0fdf4; border:1px solid #bbf7d0; padding:12px; border-radius:8px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center;">
@@ -900,6 +1065,7 @@ function renderFilteredOrders() {
           <div class="order-actions-footer" style="margin-top:0; padding-top:16px; border-top:1px dashed var(--border);">
             <div style="flex: 1;">
               ${payButtonHtml}
+              ${pendingNoticeHtml}
             </div>
             <div>
               ${receiptIconHtml}
@@ -981,7 +1147,11 @@ async function updateProfile() {
     if (!phoneRegex.test(phone)) throw new Error("El teléfono debe tener entre 10 y 15 números.");
     if (address.length < 5 || address.length > 150) throw new Error("La dirección debe tener entre 5 y 150 caracteres.");
     
-    const { error: profileError } = await supabaseClient.from('profiles').update({ full_name: name, phone: phone, address: address }).eq('id', currentUserId);
+    const { error: profileError } = await supabaseClient.rpc('update_own_profile', {
+      p_full_name: name,
+      p_phone: phone,
+      p_address: address
+    });
     if (profileError) throw profileError;
 
     if (newPassword) {
@@ -1057,12 +1227,12 @@ async function requestUpgrade() {
   else { showToast("Error: " + error.message, 'error'); btn.disabled = false; btn.textContent = 'Solicitar Ascenso'; }
 }
 
-let currentPayOrderId = null, currentPaySaldoBs = 0;
+let currentPayOrderId = null, currentPayMaxUsdt = 0;
 
-function openPaymentModal(orderId, saldoBs) {
+function openPaymentModal(orderId, availableUsdt) {
   if (!bcvRate) return showToast("Tasa BCV no disponible. Recarga la página.", 'error');
-  currentPayOrderId = orderId; currentPaySaldoBs = saldoBs;
-  document.getElementById('payAmount').value = saldoBs.toFixed(2);
+  currentPayOrderId = orderId;
+  currentPayMaxUsdt = Number(availableUsdt) || 0;
   document.getElementById('payMethod').value = 'bs_pago_movil';
   updatePayDetails();
   document.getElementById('payReceipt').value = "";
@@ -1075,6 +1245,11 @@ function closePaymentModal() { document.getElementById('paymentModal').classList
 function updatePayDetails() {
   const method = document.getElementById('payMethod').value;
   const div = document.getElementById('payDetails');
+  const isUsdt = method === 'usdt_binance';
+  const maxAmount = roundMoney(isUsdt ? currentPayMaxUsdt : currentPayMaxUsdt * (bcvRate || 0));
+  document.getElementById('payAmountLabel').textContent = `Monto a pagar (${isUsdt ? 'USDT' : 'Bs'}) *`;
+  document.getElementById('payAmount').value = maxAmount.toFixed(2);
+  document.getElementById('payAmountHelp').textContent = `Máximo disponible para este abono: ${isUsdt ? maxAmount.toFixed(2) + ' USDT' : fmtBs(maxAmount)}. Los pagos en verificación no se descuentan hasta ser aprobados.`;
   
   const p = portalSiteConfig.payment_details || {};
   const bank = p.bank || '0134 Banesco';
@@ -1094,9 +1269,12 @@ async function submitPayment() {
   const amount = parseFloat(document.getElementById('payAmount').value);
   const method = document.getElementById('payMethod').value;
   const fileInput = document.getElementById('payReceipt');
+  const isUsdt = method === 'usdt_binance';
+  const currency = isUsdt ? 'usdt' : 'bs';
+  const maxAmount = roundMoney(isUsdt ? currentPayMaxUsdt : currentPayMaxUsdt * bcvRate);
   
   if (isNaN(amount) || amount <= 0) { errBox.textContent = "Ingresa un monto válido."; return; }
-  if (amount > currentPaySaldoBs + 0.1) { errBox.textContent = "El monto no puede superar el saldo pendiente real."; return; }
+  if (amount > maxAmount + 0.01) { errBox.textContent = `El monto no puede superar ${isUsdt ? maxAmount.toFixed(2) + ' USDT' : fmtBs(maxAmount)}.`; return; }
   if (fileInput.files.length === 0) { errBox.textContent = "Debes subir un comprobante."; return; }
   
   const btn = document.querySelector('#paymentModal .btn-primary');
@@ -1110,26 +1288,25 @@ async function submitPayment() {
     const file = fileInput.files[0];
     let compressed = file;
     try { compressed = await imageCompression(file, { maxSizeMB: 0.5, maxWidthOrHeight: 1000, useWebWorker: true }); } catch(e) { console.warn("Compresión fallida:", e); }
+    if (!compressed.type || !compressed.type.startsWith('image/')) throw new Error("El comprobante debe ser una imagen.");
     
-    const ext = compressed.name.split('.').pop();
+    const ext = (compressed.name.split('.').pop() || 'jpg').toLowerCase();
     const fileName = `${user.id}/receipt_${currentPayOrderId}_${Date.now()}.${ext}`;
     const { error: uploadError } = await supabaseClient.storage.from('receipts').upload(fileName, compressed);
     if (uploadError) throw new Error("Error al subir comprobante: " + uploadError.message);
     
-    const { data: order } = await supabaseClient.from('orders').select('total_bs, total_usdt').eq('id', currentPayOrderId).single();
-    const ratio = Number(order.total_bs) / Number(order.total_usdt);
-    const amountUsdt = amount / ratio;
-    
-    const { error: instError } = await supabaseClient.from('installments').insert({
-      order_id: currentPayOrderId,
-      amount_bs: amount, amount_usdt: amountUsdt, method: method,
-      reference: "Pago desde Portal", receipt_url: fileName,
-      notes: "Pendiente de verificación", status: "pendiente"
+    const { error: paymentError } = await supabaseClient.rpc('submit_order_payment', {
+      p_order_id: currentPayOrderId,
+      p_amount: amount,
+      p_currency: currency,
+      p_method: method,
+      p_receipt_url: fileName,
+      p_reference: null
     });
     
-    if (instError) throw instError;
+    if (paymentError) throw paymentError;
     closePaymentModal(); checkSession();
-    showToast("Pago enviado. En breve será verificado.");
+    showToast("Pago enviado. Queda en verificación y no reduce tu saldo hasta ser aprobado.");
   } catch(err) { errBox.textContent = err.message; } 
   finally { btn.disabled = false; btn.textContent = "Enviar Pago"; }
 }
@@ -1198,6 +1375,12 @@ async function submitReview() {
 }
 
 checkSession();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(err => console.warn('No se pudo registrar el service worker:', err));
+  });
+}
 </script>
 </body>
 </html>
