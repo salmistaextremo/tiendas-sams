@@ -1611,14 +1611,7 @@ function dismissInstallBanner(){
   if(banner) banner.classList.remove('show');
 }
 function showInstallGuide(){
-  let text;
-  if(isIOSDevice()){
-    text = 'Para instalar la app en iPhone o iPad:\n\n1. Abre esta página en Safari.\n2. Toca el botón Compartir (cuadro con flecha hacia arriba).\n3. Elige «Añadir a pantalla de inicio».\n4. Toca «Añadir».';
-  } else if(/Android/i.test(navigator.userAgent)){
-    text = 'En Android, abre el menú de Chrome (⋮) y elige «Instalar aplicación» o «Añadir a pantalla de inicio».';
-  } else {
-    text = 'Abre el menú de tu navegador y elige «Instalar aplicación» o «Instalar Tiendas Sam\'s».\n\nEn Chrome y Edge suele estar en el menú ⋮ o como icono de instalación en la barra de direcciones.';
-  }
+  const text = 'Para instalar la app en iPhone o iPad:\n\n1. Abre esta página en Safari.\n2. Toca el botón Compartir (cuadro con flecha hacia arriba).\n3. Elige «Añadir a pantalla de inicio».\n4. Toca «Añadir».';
   document.getElementById('installGuideText').textContent = text;
   document.getElementById('installGuideModal').classList.add('open');
 }
@@ -1627,17 +1620,22 @@ function closeInstallGuide(){
 }
 async function installPwa(){
   if(isStandaloneApp()){ dismissInstallBanner(); return; }
-  if(!deferredInstallPrompt){ showInstallGuide(); return; }
+  if(isIOSDevice()){ showInstallGuide(); return; }
+  if(!deferredInstallPrompt){ dismissInstallBanner(); return; }
   const promptEvent = deferredInstallPrompt;
   deferredInstallPrompt = null;
   const installBtn = document.getElementById('installAppBtn');
   if(installBtn) installBtn.disabled = true;
   try {
     promptEvent.prompt();
-    await promptEvent.userChoice;
+    const choice = await promptEvent.userChoice;
+    if(choice && choice.outcome === 'accepted'){
+      try { localStorage.setItem('sams_pwa_installed', '1'); } catch(e) {}
+    }
     dismissInstallBanner();
   } catch(error) {
-    showInstallGuide();
+    console.warn('No se pudo abrir el instalador de la app:', error);
+    dismissInstallBanner();
   } finally {
     if(installBtn) installBtn.disabled = false;
   }
@@ -1654,7 +1652,7 @@ window.addEventListener('appinstalled', () => {
   if(banner) banner.classList.remove('show');
 });
 window.addEventListener('DOMContentLoaded', () => {
-  if(isStandaloneApp() || wasAppInstalled()) return;
+  if(isStandaloneApp() || wasAppInstalled() || !isIOSDevice()) return;
   setTimeout(showInstallBanner, 1800);
 });
 
