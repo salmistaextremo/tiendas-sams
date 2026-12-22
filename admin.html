@@ -835,25 +835,72 @@ function getEmptyRow(colspan, msg) {
   return `<tr><td colspan="${colspan}" style="text-align:center; padding: 40px 20px; color:var(--muted);">${msg}</td></tr>`;
 }
 
+function closeReceiptModal() {
+  const modal = document.getElementById('receiptModal');
+  if(modal) modal.classList.remove('open');
+  const body = document.getElementById('receiptModalBody');
+  if(body) body.replaceChildren();
+}
+
+function ensureReceiptModal() {
+  let modal = document.getElementById('receiptModal');
+  if(modal) return modal;
+  modal = document.createElement('div');
+  modal.id = 'receiptModal';
+  modal.className = 'modal-wrap';
+  modal.addEventListener('click', event => { if(event.target === modal) closeReceiptModal(); });
+  const box = document.createElement('div');
+  box.className = 'modal';
+  box.style.maxWidth = '820px';
+  const close = document.createElement('button');
+  close.type = 'button'; close.className = 'modal-x'; close.setAttribute('aria-label', 'Cerrar comprobante'); close.textContent = '✕';
+  close.addEventListener('click', closeReceiptModal);
+  const title = document.createElement('h3');
+  title.textContent = 'Comprobante de pago';
+  title.style.cssText = 'font-size:22px; margin:0 40px 18px 0;';
+  const body = document.createElement('div');
+  body.id = 'receiptModalBody';
+  body.style.cssText = 'min-height:120px; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:12px;';
+  box.append(close, title, body);
+  modal.appendChild(box);
+  document.body.appendChild(modal);
+  return modal;
+}
+
 async function viewReceipt(fileName) {
   if(!fileName) return showToast("No hay comprobante.", 'error');
-  // Abrir la pestaña dentro del gesto del usuario evita que el navegador
-  // bloquee la ventana emergente después del await de la URL firmada.
-  const receiptWindow = window.open('about:blank', '_blank');
-  if(!receiptWindow) return showToast("El navegador bloqueó la pestaña. Permite ventanas emergentes para ver el comprobante.", 'error');
+  const modal = ensureReceiptModal();
+  const body = document.getElementById('receiptModalBody');
+  const loading = document.createElement('p');
+  loading.textContent = 'Cargando comprobante…'; loading.style.color = 'var(--muted)';
+  body.replaceChildren(loading);
+  modal.classList.add('open');
   try {
-    receiptWindow.document.title = 'Comprobante de pago';
-    receiptWindow.document.body.innerHTML = '<p style="font-family:sans-serif;padding:24px;">Cargando comprobante…</p>';
     let url = fileName;
     if(!fileName.startsWith('http')) {
       const { data, error } = await supabaseClient.storage.from('receipts').createSignedUrl(fileName, 3600);
       if(error) throw error;
       url = data.signedUrl;
     }
-    receiptWindow.location.replace(url);
+    const img = document.createElement('img');
+    img.src = url; img.alt = 'Comprobante de pago';
+    img.style.cssText = 'display:block; max-width:100%; max-height:72vh; width:auto; border-radius:8px; box-shadow:0 4px 18px rgba(0,0,0,.12);';
+    img.addEventListener('error', () => {
+      const errorText = document.createElement('p');
+      errorText.textContent = 'No se pudo mostrar la imagen del comprobante.';
+      errorText.style.color = 'var(--danger)';
+      body.replaceChildren(errorText);
+    });
+    const link = document.createElement('a');
+    link.href = url; link.target = '_blank'; link.rel = 'noopener noreferrer';
+    link.textContent = 'Abrir en pestaña nueva';
+    link.style.cssText = 'font-size:13px; color:var(--muted); text-decoration:underline;';
+    body.replaceChildren(img, link);
   } catch(error) {
-    receiptWindow.close();
-    showToast("Error al cargar comprobante: " + error.message, 'error');
+    const errorText = document.createElement('p');
+    errorText.textContent = 'Error al cargar el comprobante: ' + error.message;
+    errorText.style.color = 'var(--danger)';
+    body.replaceChildren(errorText);
   }
 }
 
