@@ -619,6 +619,9 @@ select{color:var(--text);}
 .receipt-img-preview{border-radius:16px!important;}
 .file-upload-box{border-radius:16px!important;background:var(--bg)!important;}
 
+/* Tarjetas de registros del administrador: minimizadas en móvil */
+.data-table td.mobile-summary-td{display:none!important;}
+
 /* Menú lateral de administración */
 .admin-header-left{display:flex;align-items:center;gap:16px;min-width:0;}
 .admin-menu-btn{
@@ -820,6 +823,41 @@ body.admin-sidebar-open{overflow:hidden;}
   .admin-main .kpi-grid .kpi-card:first-child .kpi-value{font-size:34px!important;}
   .admin-main .kpi-grid .kpi-sub{font-size:10.5px!important;line-height:1.3!important;font-weight:500!important;overflow-wrap:anywhere;}
   .admin-main .kpi-grid .kpi-card:first-child .kpi-sub{font-size:12px!important;}
+  .data-table tr.mobile-collapsible > td.mobile-summary-td{
+    display:block!important;
+    padding:0!important;
+    margin:0!important;
+    border-bottom:0!important;
+    text-align:left!important;
+  }
+  .data-table tr.mobile-collapsible > td.mobile-summary-td::before{display:none!important;}
+  .data-table tr.mobile-collapsible > td.mobile-source-cell{display:none!important;}
+  .data-table tr.mobile-collapsible:not(.mobile-expanded) > td:not(.mobile-summary-td){display:none!important;}
+  .data-table tr.mobile-collapsible.mobile-expanded > td:not(.mobile-summary-td):not(.mobile-source-cell){display:flex!important;}
+  .data-table tr.mobile-collapsible.mobile-expanded > td.mobile-summary-td{
+    padding-bottom:10px!important;
+    margin-bottom:8px!important;
+    border-bottom:1px dashed var(--border)!important;
+  }
+  .mobile-row-toggle{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    width:100%;
+    min-height:44px;
+    padding:0;
+    border:0;
+    background:transparent;
+    color:var(--text);
+    text-align:left;
+  }
+  .mobile-summary-content{display:block;min-width:0;font-size:14px;font-weight:700;line-height:1.35;overflow-wrap:anywhere;}
+  .mobile-summary-content small{font-size:11px;color:var(--muted);font-weight:500;}
+  .mobile-summary-content strong{font-weight:800;}
+  .mobile-toggle-hint{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;color:var(--muted);font-size:11px;font-weight:700;white-space:nowrap;}
+  .mobile-toggle-chevron{width:16px;height:16px;transition:transform .2s ease;}
+  .data-table tr.mobile-expanded .mobile-toggle-chevron{transform:rotate(180deg);}
 }
 @media(max-width:480px){
   .admin-main .kpi-grid{gap:8px!important;}

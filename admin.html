@@ -2571,6 +2571,60 @@ async function saveWhatsappConfig(e) {
   finally { btn.disabled = false; btn.textContent = "Guardar Contacto"; }
 }
 
+function decorateMobileTableRow(row) {
+  if(!row || row.tagName !== 'TR' || row.classList.contains('mobile-collapsible')) return;
+  const cells = [...row.children].filter(cell => cell.tagName === 'TD');
+  if(cells.length < 2) return;
+  const source = cells[0];
+  const summaryCell = document.createElement('td');
+  summaryCell.className = 'mobile-summary-td';
+  summaryCell.colSpan = cells.reduce((sum, cell) => sum + (Number(cell.colSpan) || 1), 0);
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'mobile-row-toggle';
+  toggle.setAttribute('aria-expanded', 'false');
+  const content = document.createElement('span');
+  content.className = 'mobile-summary-content';
+  content.innerHTML = source.innerHTML;
+  content.querySelectorAll('a,button,input,select,textarea').forEach(el => el.replaceWith(document.createTextNode(el.textContent || '')));
+  content.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+  const hint = document.createElement('span');
+  hint.className = 'mobile-toggle-hint';
+  hint.innerHTML = '<span class="mobile-toggle-label">Ver detalles</span><svg class="mobile-toggle-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+  toggle.append(content, hint);
+  summaryCell.appendChild(toggle);
+  row.insertBefore(summaryCell, source);
+  row.classList.add('mobile-collapsible');
+  source.classList.add('mobile-source-cell');
+}
+
+function enhanceMobileAdminTables(root = document) {
+  root.querySelectorAll('.data-table tbody tr').forEach(decorateMobileTableRow);
+}
+
+const adminTableObserver = new MutationObserver(mutations => {
+  for(const mutation of mutations) {
+    for(const node of mutation.addedNodes) {
+      if(node.nodeType !== 1) continue;
+      if(node.matches?.('tr')) decorateMobileTableRow(node);
+      enhanceMobileAdminTables(node);
+    }
+  }
+});
+adminTableObserver.observe(document.getElementById('adminPanel'), { childList: true, subtree: true });
+enhanceMobileAdminTables();
+
+document.addEventListener('click', event => {
+  const toggle = event.target.closest?.('.mobile-row-toggle');
+  if(!toggle) return;
+  const row = toggle.closest('tr.mobile-collapsible');
+  if(!row) return;
+  const expanded = row.classList.toggle('mobile-expanded');
+  toggle.setAttribute('aria-expanded', String(expanded));
+  const label = toggle.querySelector('.mobile-toggle-label');
+  if(label) label.textContent = expanded ? 'Ocultar' : 'Ver detalles';
+});
+
 document.addEventListener('keydown', event => {
   if(event.key === 'Escape' && document.getElementById('adminSidebar')?.classList.contains('open')) {
     closeAdminSidebar();

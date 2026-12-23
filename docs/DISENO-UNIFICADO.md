@@ -111,6 +111,13 @@ comprobantes, pedidos, abonos y PWA se conservan.
     se cierra el menú. El menú también se cierra con ✕, clic fuera o Escape.
   - Los elementos `data-admin-only` siguen ocultándose para el rol vendedor:
     solo ve Pedidos, Abonos y Descargar reporte.
+- **Tarjetas minimizadas en móvil:** todas las filas de las tablas del
+  administrador (pedidos, abonos, productos, categorías, usuarios, solicitudes,
+  cupones, gift cards, envíos, reseñas y configuración) se transforman en
+  tarjetas compactas que muestran solo el dato principal y un botón
+  «Ver detalles». Al pulsarlo se despliegan los demás campos y las acciones de
+  esa tarjeta; el botón cambia a «Ocultar». Las demás permanecen cerradas.
+  En escritorio se mantienen las tablas completas, sin el control móvil.
 
 ## Información (`info.html`)
 
@@ -137,6 +144,7 @@ Pruebas en Edge headless con emulación móvil real (390 × 844):
 | Menú lateral de admin | 11 pestañas + descarga; barra negra/texto blanco; cambio de panel y cierre con Escape |
 | Permisos de vendedor | Solo Pedidos, Abonos y Descargar reporte |
 | KPIs móviles (486 px) | 3 columnas; primera tarjeta a todo el ancho; las otras tres en la misma fila (145 px cada una) |
+| Tarjetas colapsables en móvil | Reseñas y envíos: 78 px cerradas, una abre sus campos y las demás siguen cerradas; en escritorio las columnas siguen visibles |
 | Errores de JavaScript en las pruebas | Ninguno |
 
 La validación se hizo contra la estación local con datos reales de Supabase.
