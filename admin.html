@@ -169,7 +169,12 @@
 
 <div id="adminPanel">
   <header class="admin-header">
-    <div class="logo"><img src="https://zxhufobqfxmbjpneyiam.supabase.co/storage/v1/object/public/brand-assets/logo.png" alt="Tiendas Sam's"></div>
+    <div class="admin-header-left">
+      <button type="button" id="adminMenuBtn" class="admin-menu-btn" onclick="toggleAdminSidebar()" aria-label="Abrir menú de secciones" aria-controls="adminSidebar" aria-expanded="false">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="20" y2="17"></line></svg>
+      </button>
+      <div class="logo"><img src="https://zxhufobqfxmbjpneyiam.supabase.co/storage/v1/object/public/brand-assets/logo.png" alt="Tiendas Sam's"></div>
+    </div>
     <div class="admin-header-right">
       <div id="bcvIndicator" style="background:var(--bg); border:1px solid var(--border); padding:8px 16px; border-radius:100px; font-size:13px; font-weight:600; display:flex; align-items:center; gap:8px;">
         <span style="display:inline-block; width:8px; height:8px; background:var(--success); border-radius:50%;" id="bcvPulse"></span>
@@ -178,6 +183,34 @@
       <button class="logout-btn" onclick="handleLogout()">Cerrar sesión</button>
     </div>
   </header>
+
+  <div id="adminSidebarBackdrop" class="admin-sidebar-backdrop" onclick="closeAdminSidebar()" aria-hidden="true"></div>
+  <aside id="adminSidebar" class="admin-sidebar" role="dialog" aria-modal="true" aria-labelledby="adminSidebarTitle" aria-hidden="true">
+    <div class="admin-sidebar-head">
+      <div>
+        <p class="admin-sidebar-kicker">Tiendas Sam's</p>
+        <h2 id="adminSidebarTitle" class="admin-sidebar-title">Menú</h2>
+      </div>
+      <button type="button" class="admin-sidebar-close" onclick="closeAdminSidebar()" aria-label="Cerrar menú">✕</button>
+    </div>
+    <nav class="admin-sidebar-nav" aria-label="Secciones de administración">
+      <button type="button" class="tab active" data-tab="pedidos" aria-current="page" onclick="switchTab('pedidos', event)">Pedidos</button>
+      <button type="button" class="tab" data-tab="abonos" onclick="switchTab('abonos', event)">Abonos</button>
+      <button type="button" class="tab" data-tab="productos" data-admin-only="true" onclick="switchTab('productos', event)">Productos</button>
+      <button type="button" class="tab" data-tab="categorias" data-admin-only="true" onclick="switchTab('categorias', event)">Categorías</button>
+      <button type="button" class="tab" data-tab="usuarios" data-admin-only="true" onclick="switchTab('usuarios', event)">Usuarios</button>
+      <button type="button" class="tab" data-tab="solicitudes" data-admin-only="true" onclick="switchTab('solicitudes', event)">Solicitudes</button>
+      <button type="button" class="tab" data-tab="cupones" data-admin-only="true" onclick="switchTab('cupones', event)">Cupones</button>
+      <button type="button" class="tab" data-tab="giftcards" data-admin-only="true" onclick="switchTab('giftcards', event)">Gift Cards</button>
+      <button type="button" class="tab" data-tab="envios" data-admin-only="true" onclick="switchTab('envios', event)">Envíos</button>
+      <button type="button" class="tab" data-tab="resenas" data-admin-only="true" onclick="switchTab('resenas', event)">Reseñas</button>
+      <button type="button" class="tab" data-tab="config" data-admin-only="true" onclick="switchTab('config', event)">Diseño Web</button>
+    </nav>
+    <div class="admin-sidebar-foot">
+      <button type="button" class="admin-sidebar-action" onclick="openExportFromSidebar()">Descargar reporte</button>
+      <p class="admin-sidebar-note">Las secciones mostradas dependen de tu rol de acceso.</p>
+    </div>
+  </aside>
 
   <main class="admin-main">
     <h1 class="admin-title">Dashboard</h1>
@@ -188,20 +221,6 @@
       <div class="kpi-card" style="--accent:#3b82f6;"><div class="kpi-title">Pedidos por Enviar</div><div class="kpi-value" id="kpiPendingOrders">0</div><div class="kpi-sub">Requieren atención</div></div>
       <div class="kpi-card" style="--accent:#f59e0b;"><div class="kpi-title">Pagos por Verificar</div><div class="kpi-value" id="kpiPendingPayments">0</div><div class="kpi-sub">En la pestaña Abonos</div></div>
       <div class="kpi-card" style="--accent:#ef4444;"><div class="kpi-title">Bajo Inventario</div><div class="kpi-value" id="kpiLowStock">0</div><div class="kpi-sub" id="kpiLowStockNames">-</div></div>
-    </div>
-
-    <div class="tabs">
-      <div class="tab active" onclick="switchTab('pedidos', event)">📦 Pedidos</div>
-      <div class="tab" onclick="switchTab('abonos', event)">💳 Abonos</div>
-      <div class="tab" data-admin-only="true" onclick="switchTab('productos', event)">🛍️ Productos</div>
-      <div class="tab" data-admin-only="true" onclick="switchTab('categorias', event)">📑 Categorías</div>
-      <div class="tab" data-admin-only="true" onclick="switchTab('usuarios', event)">👥 Usuarios</div>
-      <div class="tab" data-admin-only="true" onclick="switchTab('solicitudes', event)">⭐ Solicitudes</div>
-      <div class="tab" data-admin-only="true" onclick="switchTab('cupones', event)">🎟️ Cupones</div>
-      <div class="tab" data-admin-only="true" onclick="switchTab('giftcards', event)">🎁 Gift Cards</div>
-      <div class="tab" data-admin-only="true" onclick="switchTab('envios', event)">🚚 Envíos</div>
-      <div class="tab" data-admin-only="true" onclick="switchTab('resenas', event)">🌟 Reseñas</div>
-      <div class="tab" data-admin-only="true" onclick="switchTab('config', event)">🎨 Diseño Web</div>
     </div>
 
     <!-- PANEL PEDIDOS -->
@@ -218,7 +237,6 @@
             <option value="cancelado">Cancelados</option>
           </select>
         </div>
-        <button class="btn-new" onclick="openExportModal()" style="background:var(--success); color:#fff;">📊 Descargar Reporte</button>
       </div>
       <div class="data-table-wrap">
         <table class="data-table">
@@ -696,18 +714,32 @@ let bcvRate = null;
 let audioCtx = null;
 
 const isAdminRole = () => ['admin', 'super_admin'].includes(currentUserRole);
+const ADMIN_SECTION_LABELS = {
+  pedidos: 'Pedidos', abonos: 'Abonos', productos: 'Productos', categorias: 'Categorías',
+  usuarios: 'Usuarios', solicitudes: 'Solicitudes', cupones: 'Cupones', giftcards: 'Gift Cards',
+  envios: 'Envíos', resenas: 'Reseñas', config: 'Diseño Web'
+};
+
+function updateAdminSectionHeading(tab) {
+  const title = document.querySelector('.admin-title');
+  const subtitle = document.querySelector('.admin-sub');
+  if(!title) return;
+  if(!isAdminRole()) {
+    title.textContent = 'Pedidos y abonos';
+    if(subtitle) subtitle.textContent = 'Vista de vendedor: pedidos y comprobantes de pago';
+    return;
+  }
+  title.textContent = ADMIN_SECTION_LABELS[tab] || 'Dashboard';
+  if(subtitle) subtitle.textContent = 'Panel de administración de Tiendas Sam\'s';
+}
 
 function applyRoleUI() {
   const admin = isAdminRole();
   document.querySelectorAll('[data-admin-only="true"]').forEach(el => {
     el.style.display = admin ? '' : 'none';
   });
-  const title = document.querySelector('.admin-title');
-  const subtitle = document.querySelector('.admin-sub');
-  if(!admin) {
-    if(title) title.textContent = 'Pedidos y abonos';
-    if(subtitle) subtitle.textContent = 'Vista de vendedor: pedidos y comprobantes de pago';
-  }
+  const activeTab = document.querySelector('.admin-sidebar .tab.active')?.getAttribute('data-tab') || 'pedidos';
+  updateAdminSectionHeading(activeTab);
 }
 
 async function fetchBCVRate(silent = false) {
@@ -2238,12 +2270,67 @@ async function saveUser(e){
   finally { btn.disabled = false; btn.textContent = "Crear"; }
 }
 
-function switchTab(name, event){ 
+let adminSidebarLastFocus = null;
+
+function openAdminSidebar(){
+  const sidebar = document.getElementById('adminSidebar');
+  const backdrop = document.getElementById('adminSidebarBackdrop');
+  const button = document.getElementById('adminMenuBtn');
+  if(!sidebar || sidebar.classList.contains('open')) return;
+  adminSidebarLastFocus = document.activeElement;
+  sidebar.classList.add('open');
+  backdrop.classList.add('open');
+  sidebar.setAttribute('aria-hidden', 'false');
+  button.setAttribute('aria-expanded', 'true');
+  button.setAttribute('aria-label', 'Cerrar menú de secciones');
+  document.body.classList.add('admin-sidebar-open');
+  const target = sidebar.querySelector('.tab.active') || sidebar.querySelector('.tab:not([style*="display: none"])') || sidebar.querySelector('.tab');
+  if(target) target.focus();
+}
+function closeAdminSidebar(restoreFocus = true){
+  const sidebar = document.getElementById('adminSidebar');
+  const backdrop = document.getElementById('adminSidebarBackdrop');
+  const button = document.getElementById('adminMenuBtn');
+  if(!sidebar) return;
+  const wasOpen = sidebar.classList.contains('open');
+  sidebar.classList.remove('open');
+  backdrop.classList.remove('open');
+  sidebar.setAttribute('aria-hidden', 'true');
+  if(button) {
+    button.setAttribute('aria-expanded', 'false');
+    button.setAttribute('aria-label', 'Abrir menú de secciones');
+  }
+  document.body.classList.remove('admin-sidebar-open');
+  if(restoreFocus && wasOpen && adminSidebarLastFocus && typeof adminSidebarLastFocus.focus === 'function') {
+    adminSidebarLastFocus.focus();
+  }
+  adminSidebarLastFocus = null;
+}
+function toggleAdminSidebar(){
+  const sidebar = document.getElementById('adminSidebar');
+  if(!sidebar) return;
+  if(sidebar.classList.contains('open')) closeAdminSidebar();
+  else openAdminSidebar();
+}
+function openExportFromSidebar(){
+  closeAdminSidebar(false);
+  openExportModal();
+  setTimeout(() => document.getElementById('exportStartDate')?.focus(), 0);
+}
+function switchTab(name){
+  if(!Object.prototype.hasOwnProperty.call(ADMIN_SECTION_LABELS, name)) return;
   if(!isAdminRole() && !['pedidos', 'abonos'].includes(name)) return;
-  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active')); 
-  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active')); 
-  event.target.classList.add('active'); 
-  document.getElementById('panel-'+name).classList.add('active'); 
+  document.querySelectorAll('.admin-sidebar .tab').forEach(t => {
+    const active = t.getAttribute('data-tab') === name;
+    t.classList.toggle('active', active);
+    if(active) t.setAttribute('aria-current', 'page');
+    else t.removeAttribute('aria-current');
+  });
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  const panel = document.getElementById('panel-' + name);
+  if(panel) panel.classList.add('active');
+  updateAdminSectionHeading(name);
+  closeAdminSidebar();
 }
 
 async function loadSiteConfig() {
@@ -2483,6 +2570,12 @@ async function saveWhatsappConfig(e) {
   } catch(err) { showToast("Error al guardar: " + err.message, 'error'); }
   finally { btn.disabled = false; btn.textContent = "Guardar Contacto"; }
 }
+
+document.addEventListener('keydown', event => {
+  if(event.key === 'Escape' && document.getElementById('adminSidebar')?.classList.contains('open')) {
+    closeAdminSidebar();
+  }
+});
 
 // Inicializar
 checkAdminSession();

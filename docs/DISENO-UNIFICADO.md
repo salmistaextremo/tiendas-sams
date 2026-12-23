@@ -92,6 +92,21 @@ comprobantes, pedidos, abonos y PWA se conservan.
 - Pestañas en una píldora blanca con la activa en amarillo.
 - Tablas, filtros, botones y modales con las mismas escalas visuales.
 - No se modificó ningún permiso ni dato de gestión.
+- **Menú lateral de administración:**
+  - Las pestañas horizontales y el botón «Descargar reporte» se ocultaron de la
+    cabecera del contenido.
+  - Un botón de hamburguesa negro con líneas amarillas abre una barra lateral
+    negra (`#111111`) de 320 px con todas las secciones en vertical y texto
+    blanco: Pedidos, Abonos, Productos, Categorías, Usuarios, Solicitudes,
+    Cupones, Gift Cards, Envíos, Reseñas y Diseño Web.
+  - La sección activa se marca con fondo translúcido claro, punto amarillo y
+    texto blanco en negrita.
+  - «Descargar reporte» queda al pie de la barra lateral y abre el mismo modal
+    de exportación existente.
+  - Al elegir una sección se muestra su panel central, se actualiza el título y
+    se cierra el menú. El menú también se cierra con ✕, clic fuera o Escape.
+  - Los elementos `data-admin-only` siguen ocultándose para el rol vendedor:
+    solo ve Pedidos, Abonos y Descargar reporte.
 
 ## Información (`info.html`)
 
@@ -115,6 +130,8 @@ Pruebas en Edge headless con emulación móvil real (390 × 844):
 | Búsqueda con acento | «Pantal» encuentra el producto correcto |
 | Selector de moneda | USD → Bs → USD; `$ 15.50` → `Bs 14.708,98` con la tasa real |
 | Botones de cabecera | USD circular negro y carrito negro con bolsa amarilla/contador blanco |
+| Menú lateral de admin | 11 pestañas + descarga; barra negra/texto blanco; cambio de panel y cierre con Escape |
+| Permisos de vendedor | Solo Pedidos, Abonos y Descargar reporte |
 | Errores de JavaScript en las pruebas | Ninguno |
 
 La validación se hizo contra la estación local con datos reales de Supabase.
