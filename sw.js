@@ -1,16 +1,17 @@
 /**
  * Tiendas Sam's — Service Worker
- * Versión: v8 (2026-12) - Instalación desde el diálogo nativo y caché de seguridad
+ * Versión: v14 (2026-12) - Tarjetas colapsables del administrador y caché de seguridad
  */
 
-const CACHE_NAME = 'tiendas-sams-v8';
+const CACHE_NAME = 'tiendas-sams-v14';
 
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
   '/portal.html',
   '/info.html',
-  '/manifest.json'
+  '/manifest.json',
+  '/sams-ui.css'
 ];
 
 const CACHEABLE_CDN_HOSTS = [
