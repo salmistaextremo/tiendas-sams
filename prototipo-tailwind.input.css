@@ -7,7 +7,7 @@
   body {
     background-color: #fcfbf8;
     color: #111111;
-    font-family: 'Roboto', sans-serif;
+    font-family: 'Inter', sans-serif;
     -webkit-tap-highlight-color: transparent;
   }
   button { cursor: pointer; }

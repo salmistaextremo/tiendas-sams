@@ -1,16 +1,17 @@
 /**
  * Tiendas Sam's — Service Worker
- * Versión: v9 (2026-12) - Mejoras UX/UI y caché de seguridad
+ * Versión: v10 (2026-12) - Sistema visual unificado y caché de seguridad
  */
 
-const CACHE_NAME = 'tiendas-sams-v9';
+const CACHE_NAME = 'tiendas-sams-v10';
 
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
   '/portal.html',
   '/info.html',
-  '/manifest.json'
+  '/manifest.json',
+  '/sams-ui.css'
 ];
 
 const CACHEABLE_CDN_HOSTS = [

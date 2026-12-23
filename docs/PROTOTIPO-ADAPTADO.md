@@ -31,7 +31,7 @@ URL en Preview: `/prototipo` (limpia por `cleanUrls`).
 | Productos, precios, fotos y categorías inventados | No representan la tienda | Se consultan productos/variantes/categorías reales de Supabase |
 | Reseñas y cifras falsas («1,400 pedidos», «4.9/5», nombres inventados) | Publicidad engañosa y pérdida de confianza | Se usan las reseñas aprobadas reales y se calcula su promedio y cantidad |
 | Tasa BCV fija 52,50 | Precios en Bs incorrectos | Se consulta la tasa oficial con respaldo en `site_config.bcv_rate`; el botón informa si no hay tasa |
-| Logo «S» genérico, colores #FACC15/#0F0F0F y fuentes Inter/Plus Jakarta | No corresponde a la identidad actual | Se usa el logo real, la paleta de la tienda y Roboto + Playfair Display |
+| Logo «S» genérico, colores #FACC15/#0F0F0F y fuentes Inter/Plus Jakarta | No corresponde a la identidad actual | Se usa el logo real, la paleta de la tienda y una sola familia sans serif: Inter |
 | Botón de instalar PWA con `showToast('Instalación iniciada')` | Falso control: no instala nada | Se omitió de la maqueta; la tienda actual conserva la instalación nativa funcional |
 | Botón «Probar estado vacío» y vista «Diagnóstico» | Herramientas internas de demo dentro de la tienda | Se retiraron de la maqueta |
 | Tallas fijas S/M/L/XL y cantidad sin límite | Ignora variantes y stock reales | Se muestran solo las variantes reales por producto y se bloquean tallas agotadas; el carrito respeta el stock |
@@ -44,8 +44,8 @@ URL en Preview: `/prototipo` (limpia por `cleanUrls`).
 
 ## Decisiones de adaptación
 
-- **Tipografía:** `Playfair Display` para títulos de marca y `Roboto` para texto
-  y controles, igual que la tienda actual.
+- **Tipografía:** una sola familia sans serif, **Inter**, para títulos, texto y
+  controles en toda la tienda.
 - **Paleta:** `#fcfbf8` fondo, `#ffffff` superficie, `#111111` tinta,
   `#ffea61` amarillo de marca y `#f2d94e` para hover.
 - **Hero:** se usan las tres imágenes y textos de `site_config.hero_details`;
@@ -56,6 +56,9 @@ URL en Preview: `/prototipo` (limpia por `cleanUrls`).
 - **Reseñas:** se muestran hasta tres reseñas aprobadas con texto, además del
   promedio y total calculados con los datos aprobados. Los correos se muestran
   como «Cliente».
+- **Vista rápida:** la imagen se muestra completa y centrada con
+  `object-fit: contain`, sobre fondo cálido, y lleva una lupa en la esquina
+  inferior derecha que abre un visor de imagen independiente.
 - **Compra:** el prototipo permite armar un carrito y probar variantes, pero no
   finge cobrar ni crear pedidos. El botón final lleva a la tienda actual.
 - **Favoritos:** se guardan en el navegador solo para la demo. No se presentan

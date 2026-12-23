@@ -10,7 +10,7 @@
 <link rel="dns-prefetch" href="https://zxhufobqfxmbjpneyiam.supabase.co">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,300;0,400;0,500;0,700;0,900;1,400&family=Playfair+Display:ital,wght@0,700;0,800;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.js"></script>
 <!-- PWA -->
 <link rel="manifest" href="/manifest.json">
@@ -33,7 +33,7 @@
     --radius-md:16px; 
     --radius-sm:100px; 
   }
-  html,body{ background:var(--bg); color:var(--text); font-family:'Roboto', sans-serif; line-height:1.5; padding-bottom: 80px; overflow-x: hidden; }
+  html,body{ background:var(--bg); color:var(--text); font-family:'Inter', sans-serif; line-height:1.5; padding-bottom: 80px; overflow-x: hidden; }
   button{ font-family:inherit; cursor:pointer; border:none; background:none; color:inherit; }
   img{ display:block; max-width:100%; } a{ color:inherit; text-decoration:none; }
   .container{ max-width:1240px; margin:0 auto; padding:0 20px; width: 100%; }
@@ -43,7 +43,7 @@
   .field input:focus-visible, .field textarea:focus-visible, textarea.notes-input:focus-visible{ outline:3px solid #2563eb; outline-offset:2px; }
   
   /* TIPOGRAFÍAS */
-  .font-serif { font-family: 'Playfair Display', serif; }
+  .font-serif { font-family: 'Inter', sans-serif; }
   
   ::-webkit-scrollbar { width: 4px; height: 4px; }
   ::-webkit-scrollbar-thumb { background: #ddd; border-radius: 4px; }
@@ -438,6 +438,7 @@
     *, *::before, *::after{ animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; scroll-behavior:auto !important; }
   }
 </style>
+<link rel="stylesheet" href="/sams-ui.css">
 </head>
 <body>
 
@@ -495,6 +496,11 @@
         <h1 class="hero-title font-serif" id="heroTitle1"></h1>
         <p class="hero-desc" id="heroDesc1"></p>
         <button class="hero-btn" id="heroBtn1" onclick="openHeroFeature()">Comprar Ahora <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg></button>
+      </div>
+      <div class="hero-trust" aria-label="Información de compra">
+        <span>Envío gratis desde $50</span>
+        <span>Pago en Bs o USDT</span>
+        <span>Envíos nacionales</span>
       </div>
     </div>
   </section>
@@ -657,6 +663,7 @@ const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 let bcvRate = null;
 let PRODUCTS = [], cart = [], currentFilter = "todo", selectedSize = null, selectedVariant = null, currentProduct = null, currentQty = 1, paymentPlan = "contado", paymentMethod = "bs_transfer";
+let cardSelectedSizes = {};
 let isLoginMode = true, DYNAMIC_CATEGORIES = [], currentSiteConfig = {}, currentDiscount = 0, appliedCouponCode = null, userGiftCards = [], shippingStates = [], selectedShippingState = "", currentShippingCost = 0;
 let currentPage = 0; const PRODUCTS_PER_PAGE = 12; let hasMoreProducts = true, isLoadingProducts = false, currentSearchQuery = "";
 let checkoutRequestId = null;
@@ -695,6 +702,28 @@ function productVariants(product) {
 
 function productStock(product) {
   return productVariants(product).reduce((sum, v) => sum + Math.max(0, Number(v.stock) || 0), 0);
+}
+function categoryDisplayName(slug) {
+  const found = DYNAMIC_CATEGORIES.find(c => c.slug === slug);
+  return found ? found.name : slug;
+}
+function getCardVariant(product) {
+  const variants = productVariants(product);
+  return variants.find(v => v.id === cardSelectedSizes[product.id]) || variants.find(v => Number(v.stock) > 0) || variants[0] || null;
+}
+function selectCardVariant(productId, variantId) {
+  const product = PRODUCTS.find(p => p.id === productId);
+  const variant = product && productVariants(product).find(v => v.id === variantId);
+  if(!variant || Number(variant.stock) <= 0) return;
+  cardSelectedSizes[productId] = variant.id;
+  renderProducts(true, PRODUCTS);
+}
+function addCardToCart(productId) {
+  const product = PRODUCTS.find(p => p.id === productId);
+  const variant = product && getCardVariant(product);
+  if(!product || !variant || Number(variant.stock) <= 0) { showToast("Selecciona una talla disponible.", 'error'); return; }
+  addToCart(product, variant, 1, '');
+  showToast(`Añadido al carrito · talla ${variant.size}`);
 }
 
 function escapeHTML(str) { if (!str) return ''; return String(str).replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag])); }
@@ -839,30 +868,44 @@ function renderProducts(isReset = false, list = null) {
   }
   
   const html = products.map(p => {
-    let badgeHtml = p.badge ? `<span class="badge-tag">${escapeHTML(p.badge)}</span>` : '';
-    if (productStock(p) <= 0) badgeHtml = `<span class="badge-tag" style="background:#111; color:#fff;">AGOTADO</span>`;
-    const availableSizes = productVariants(p).filter(v => Number(v.stock) > 0).map(v => v.size);
-    const sizesHtml = availableSizes.length ? `<span class="product-sizes">Tallas: ${escapeHTML(availableSizes.join(' · '))}</span>` : '';
+    const badgeText = productStock(p) <= 0 ? 'Agotado' : (p.badge || '');
+    const badgeHtml = badgeText ? `<span class="badge-tag">${escapeHTML(badgeText)}</span>` : '';
+    const variants = productVariants(p);
+    const cardVariant = getCardVariant(p);
+    const cardStock = cardVariant ? Number(cardVariant.stock) || 0 : 0;
+    const sizeButtons = variants.length ? variants.map(v => {
+      const selected = cardVariant && cardVariant.id === v.id;
+      const available = Number(v.stock) > 0;
+      return `<button type="button" class="card-size-btn ${selected ? 'selected' : ''}" onclick="selectCardVariant('${p.id}', '${escapeHTML(v.id)}')" aria-pressed="${selected}" ${available ? '' : 'disabled'}>${escapeHTML(v.size)}</button>`;
+    }).join('') : '<span class="card-sizes-empty">Sin tallas disponibles</span>';
+    const stockLine = cardVariant
+      ? (cardStock > 0 ? `${cardStock} disponibles en talla ${escapeHTML(cardVariant.size)}` : 'Sin stock en esta talla')
+      : 'Sin stock';
 
     return `
-    <div class="product-card">
-      <button type="button" class="product-card-open" onclick="openProduct('${p.id}')" aria-label="Ver detalles de ${escapeHTML(p.name)}">
-        <span class="product-image">
-          <img src="${p.image_url || ''}" alt="${escapeHTML(p.name)}" loading="lazy">
-          ${badgeHtml}
-        </span>
-        <span class="product-info">
-          <span class="product-name">${escapeHTML(p.name)}</span>
-          <span class="product-price">${fmtUSD(p.price_usdt)}</span>
-          ${sizesHtml}
-        </span>
-      </button>
-      <div class="action-btns">
-        <button type="button" class="card-action-btn" onclick="shareProduct('${p.id}');" title="Compartir producto" aria-label="Compartir ${escapeHTML(p.name)}">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+    <article class="product-card">
+      <div class="product-card-media">
+        <button type="button" class="product-card-open" onclick="openProduct('${p.id}')" aria-label="Ver ${escapeHTML(p.name)}">
+          <span class="product-image">
+            <img src="${p.image_url || ''}" alt="${escapeHTML(p.name)}" loading="lazy">
+          </span>
         </button>
+        ${badgeHtml}
+        <div class="action-btns">
+          <button type="button" class="card-action-btn" onclick="shareProduct('${p.id}');" title="Compartir producto" aria-label="Compartir ${escapeHTML(p.name)}">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+          </button>
+        </div>
       </div>
-    </div>
+      <div class="product-info">
+        <span class="product-cat">${escapeHTML(categoryDisplayName(p.category))}</span>
+        <button type="button" class="product-name-btn" onclick="openProduct('${p.id}')">${escapeHTML(p.name)}</button>
+        <span class="product-price">${fmtUSD(p.price_usdt)}</span>
+        <span class="product-stock-line">${stockLine}</span>
+        <div class="product-card-sizes" role="group" aria-label="Tallas de ${escapeHTML(p.name)}">${sizeButtons}</div>
+        <button type="button" class="product-add-btn" onclick="addCardToCart('${p.id}')" ${!cardVariant || cardStock <= 0 ? 'disabled' : ''}>${!cardVariant || cardStock <= 0 ? 'Agotado' : 'Añadir al carrito'}</button>
+      </div>
+    </article>
   `}).join('');
 
   if (isReset) grid.innerHTML = html; 
