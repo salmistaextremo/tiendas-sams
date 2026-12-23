@@ -1,0 +1,898 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Tiendas Sam's — Propuesta de diseño adaptada a la marca</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://zxhufobqfxmbjpneyiam.supabase.co">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;900&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/prototipo.css">
+</head>
+<body class="min-h-screen pb-24 antialiased selection:bg-brand-yellow selection:text-brand-ink md:pb-0">
+
+  <!-- La maqueta es solo una vista de diseño. No sustituye a la tienda real. -->
+  <div class="border-b border-white/10 bg-brand-ink text-white">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 py-2 text-[11px] sm:justify-between sm:text-xs">
+      <p><strong class="font-bold text-brand-yellow">Prototipo de diseño</strong> · No procesa pedidos. Los productos, precios, stock y reseñas se leen de la tienda real.</p>
+      <a href="/" class="font-bold underline decoration-brand-yellow underline-offset-4 hover:text-brand-yellow">Ir a la tienda actual →</a>
+    </div>
+  </div>
+
+  <header class="sticky top-0 z-30 border-b border-brand-border bg-brand-bg/95 backdrop-blur-md">
+    <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4">
+      <a href="#" onclick="setTab('inicio'); return false;" aria-label="Tiendas Sam's, ir al inicio" class="flex shrink-0 items-center gap-2.5">
+        <img src="https://zxhufobqfxmbjpneyiam.supabase.co/storage/v1/object/public/brand-assets/logo.png" alt="Tiendas Sam's" class="h-8 w-auto sm:h-10">
+      </a>
+
+      <nav aria-label="Navegación principal" class="hidden items-center gap-1 rounded-full border border-brand-border bg-white p-1 md:flex">
+        <button type="button" onclick="setTab('inicio')" data-desktop-tab="inicio" aria-current="page" class="rounded-full bg-brand-yellow px-4 py-1.5 text-sm font-bold text-brand-ink transition">Inicio</button>
+        <button type="button" onclick="setTab('tienda')" data-desktop-tab="tienda" class="rounded-full px-4 py-1.5 text-sm font-semibold text-brand-muted transition hover:text-brand-ink">Tienda</button>
+        <button type="button" onclick="setTab('favoritos')" data-desktop-tab="favoritos" class="rounded-full px-4 py-1.5 text-sm font-semibold text-brand-muted transition hover:text-brand-ink">Favoritos</button>
+        <a href="/portal.html" class="rounded-full px-4 py-1.5 text-sm font-semibold text-brand-muted transition hover:text-brand-ink">Pedidos</a>
+      </nav>
+
+      <div class="flex items-center gap-1.5">
+        <button type="button" id="searchToggle" onclick="toggleSearchBar()" aria-label="Buscar productos" aria-expanded="false" aria-controls="quickSearchBar" class="touch-target flex items-center justify-center rounded-full transition hover:bg-brand-soft">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+        </button>
+        <button type="button" id="currencyToggle" onclick="toggleCurrency()" aria-label="Cambiar moneda entre dólares y bolívares" class="touch-target rounded-full bg-brand-ink px-3 text-xs font-bold text-brand-yellow transition hover:bg-brand-ink/90">
+          <span id="currencyLabel">USD</span>
+        </button>
+        <button type="button" onclick="openCartDrawer()" aria-label="Abrir carrito" class="touch-target relative flex items-center justify-center gap-2 rounded-full bg-brand-ink px-3.5 text-white transition hover:bg-brand-ink/90">
+          <svg class="h-5 w-5 text-brand-yellow" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
+          <span id="headerCartCount" class="text-xs font-extrabold">0</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="quickSearchBar" class="hidden border-t border-brand-border bg-white">
+      <div class="mx-auto flex max-w-7xl items-center gap-2 px-4 py-3">
+        <label class="sr-only" for="searchInput">Buscar productos por nombre o categoría</label>
+        <input id="searchInput" type="search" oninput="handleSearch(this.value)" placeholder="Buscar hoodie, camiseta, gorra, pantalón…" class="w-full rounded-xl border border-brand-border bg-brand-bg px-4 py-2.5 text-sm focus:border-brand-ink focus:outline-none focus:ring-2 focus:ring-brand-yellow/70">
+        <button type="button" onclick="clearSearch()" class="px-3.5 py-2.5 text-xs font-bold text-brand-muted hover:text-brand-ink">Limpiar</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl space-y-10 px-4 pt-5 sm:pt-7">
+    <!-- ==================== INICIO ==================== -->
+    <section id="tab-inicio" class="fade-in space-y-10">
+      <div class="img-fallback-bg relative flex min-h-[380px] items-end overflow-hidden rounded-3xl bg-brand-ink text-white shadow-lg sm:min-h-[460px]">
+        <img id="heroImage" src="" alt="" class="absolute inset-0 h-full w-full object-cover object-center opacity-85" onerror="this.style.display='none'">
+        <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/15"></div>
+        <div class="relative z-10 flex w-full flex-col justify-between gap-6 p-6 sm:p-10 md:flex-row md:items-end lg:p-14">
+          <div class="max-w-xl space-y-4">
+            <span id="heroBadge" class="inline-flex items-center gap-2 rounded-full bg-brand-yellow px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-brand-ink">Tiendas Sam's</span>
+            <h1 id="heroTitle" class="font-display text-3xl font-extrabold leading-[1.06] tracking-tight sm:text-5xl">Moda que se siente tuya</h1>
+            <p id="heroDesc" class="text-sm leading-relaxed text-white/85 sm:text-base">Catálogo real de Tiendas Sam's.</p>
+            <div class="flex flex-wrap items-center gap-3 pt-1">
+              <button id="heroCta" type="button" onclick="openHeroFeature()" class="touch-target inline-flex items-center gap-2 rounded-full bg-brand-yellow px-6 py-3 text-sm font-extrabold text-brand-ink shadow-md transition hover:bg-brand-yellowDark">
+                <span id="heroCtaText">Ver catálogo</span>
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
+              </button>
+              <button type="button" onclick="openCartDrawer()" class="touch-target rounded-full border border-white/30 bg-white/15 px-5 py-3 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/25">Ver mi carrito</button>
+            </div>
+          </div>
+          <div class="flex shrink-0 flex-wrap gap-2 md:flex-col">
+            <span class="inline-flex items-center gap-2 rounded-2xl border border-white/15 bg-black/55 px-3.5 py-2 text-xs font-semibold backdrop-blur-md"><span class="h-2 w-2 rounded-full bg-brand-yellow"></span>Envío gratis desde $50</span>
+            <span class="inline-flex items-center gap-2 rounded-2xl border border-white/15 bg-black/55 px-3.5 py-2 text-xs font-semibold backdrop-blur-md"><span class="h-2 w-2 rounded-full bg-brand-yellow"></span>Pago en Bs o USDT</span>
+            <span class="inline-flex items-center gap-2 rounded-2xl border border-white/15 bg-black/55 px-3.5 py-2 text-xs font-semibold backdrop-blur-md"><span class="h-2 w-2 rounded-full bg-brand-yellow"></span>Envíos nacionales</span>
+          </div>
+        </div>
+        <div id="heroDots" class="absolute right-4 top-4 z-20 flex gap-1.5 rounded-full bg-black/45 px-2 py-1.5 backdrop-blur-md sm:right-6 sm:top-6"></div>
+      </div>
+
+      <div class="space-y-4">
+        <div class="flex items-end justify-between gap-4">
+          <div>
+            <h2 class="font-display text-xl font-extrabold tracking-tight sm:text-2xl">Selección Destacada</h2>
+            <p class="text-xs text-brand-muted sm:text-sm">Toca la foto para ver rápido o elige tu talla directo en la tarjeta.</p>
+          </div>
+          <button type="button" onclick="setTab('tienda')" class="shrink-0 border-b-2 border-brand-yellow text-xs font-bold transition hover:border-brand-ink sm:text-sm">Ver todo</button>
+        </div>
+        <div id="featuredGrid" class="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-4"></div>
+      </div>
+
+      <div id="reviewsSection" class="hidden space-y-4">
+        <div class="flex items-center justify-between gap-4">
+          <div>
+            <h2 class="font-display text-xl font-extrabold tracking-tight sm:text-2xl">Lo que dicen nuestros clientes</h2>
+            <p class="text-xs text-brand-muted sm:text-sm">Reseñas publicadas por clientes de Tiendas Sam's.</p>
+          </div>
+          <span id="reviewsSummary" class="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-brand-yellow px-3 py-1 text-xs font-extrabold text-brand-ink"></span>
+        </div>
+        <div id="reviewsCarousel" class="no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 md:grid md:grid-cols-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TIENDA ==================== -->
+    <section id="tab-tienda" class="hidden space-y-6">
+      <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+        <div>
+          <h2 class="font-display text-2xl font-extrabold tracking-tight sm:text-3xl">Catálogo Completo</h2>
+          <p class="text-xs text-brand-muted sm:text-sm">Filtra por categoría, elige tu talla y agrega en un toque.</p>
+        </div>
+        <span id="resultsCount" class="text-xs font-bold text-brand-muted" role="status" aria-live="polite"></span>
+      </div>
+      <div id="filterChips" class="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1"></div>
+      <div id="shopGrid" class="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-4"></div>
+    </section>
+
+    <!-- ==================== FAVORITOS ==================== -->
+    <section id="tab-favoritos" class="hidden space-y-6">
+      <div>
+        <h2 class="font-display text-2xl font-extrabold tracking-tight sm:text-3xl">Tus Favoritos</h2>
+        <p class="text-xs text-brand-muted sm:text-sm">Guarda las prendas que quieres combinar después. En esta maqueta se recuerdan solo en este navegador.</p>
+      </div>
+      <div id="wishlistGrid" class="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-4"></div>
+      <div id="wishlistEmptyState" class="mx-auto hidden max-w-md space-y-4 rounded-3xl border border-brand-border bg-white p-10 text-center">
+        <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-yellow text-brand-ink">
+          <svg class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+        </div>
+        <div class="space-y-1">
+          <h3 class="font-display text-lg font-bold">Aún no tienes favoritos</h3>
+          <p class="text-sm text-brand-muted">Toca el corazón en cualquier prenda para guardarla aquí y comparar tus outfits.</p>
+        </div>
+        <button type="button" onclick="setTab('tienda')" class="touch-target rounded-full bg-brand-yellow px-6 py-2.5 text-sm font-extrabold text-brand-ink transition hover:bg-brand-yellowDark">Ver todo el catálogo</button>
+      </div>
+    </section>
+
+    <footer class="space-y-2 border-t border-brand-border pb-4 pt-8 text-center">
+      <img src="https://zxhufobqfxmbjpneyiam.supabase.co/storage/v1/object/public/brand-assets/logo.png" alt="Tiendas Sam's" class="mx-auto h-8 w-auto">
+      <p class="text-xs text-brand-muted">Tu estilo, tu esencia. Descubre las mejores prendas oversize y esenciales modernos.</p>
+      <div class="flex flex-wrap items-center justify-center gap-4 text-xs font-semibold">
+        <a id="footerWhatsapp" href="#" class="hover:underline">WhatsApp</a>
+        <a id="footerEmail" href="#" class="hover:underline">Contacto</a>
+        <a href="/portal.html" class="hover:underline">Mis pedidos</a>
+        <a href="/" class="hover:underline">Tienda actual</a>
+      </div>
+      <p class="pt-2 text-[11px] text-brand-muted">Maqueta de diseño · Los pedidos se completan en la tienda actual.</p>
+    </footer>
+  </main>
+
+  <!-- ==================== VISTA RÁPIDA ==================== -->
+  <div id="quickViewOverlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4 backdrop-blur-[2px]" onclick="closeQuickView()">
+    <div onclick="event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="qvTitle" class="modal-enter max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-brand-surface shadow-2xl sm:grid sm:grid-cols-2">
+      <div class="img-fallback-bg relative min-h-[250px] sm:min-h-[460px]">
+        <img id="qvImage" src="" alt="" onerror="this.style.opacity='0'" class="absolute inset-0 h-full w-full object-cover">
+        <span id="qvTag" class="hidden absolute left-3 top-3 rounded-full bg-brand-yellow px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-brand-ink"></span>
+      </div>
+      <div class="flex flex-col gap-3 p-5 sm:p-7">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0 space-y-2">
+            <span id="qvCategory" class="inline-flex rounded-full bg-brand-yellow px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-brand-ink"></span>
+            <h3 id="qvTitle" class="font-display text-2xl font-extrabold leading-tight"></h3>
+          </div>
+          <button type="button" id="qvClose" onclick="closeQuickView()" aria-label="Cerrar vista rápida" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-sm font-bold hover:bg-brand-border">✕</button>
+        </div>
+        <p id="qvPrice" class="font-display text-3xl font-extrabold leading-none text-brand-ink"></p>
+        <p id="qvStock" class="text-xs font-medium text-brand-muted"></p>
+        <div id="qvSizes" class="flex w-full flex-wrap justify-center gap-2 pt-1"></div>
+        <button type="button" id="qvAddBtn" onclick="addFromQuickView()" class="touch-target w-full rounded-full bg-brand-yellow px-4 py-3 text-sm font-extrabold text-brand-ink transition hover:bg-brand-yellowDark disabled:cursor-not-allowed disabled:opacity-40">Añadir al carrito</button>
+        <a id="qvFullLink" href="/" class="text-center text-xs font-semibold text-brand-muted underline underline-offset-2 hover:text-brand-ink">Abrir ficha completa en la tienda actual ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CARRITO (MAQUETA) ==================== -->
+  <div id="cartOverlay" class="fixed inset-0 z-50 hidden bg-black/45 backdrop-blur-[2px]" onclick="closeCartDrawer()">
+    <aside onclick="event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="cartTitle" class="drawer-enter absolute bottom-0 right-0 top-0 flex w-full max-w-md flex-col bg-brand-surface shadow-2xl">
+      <div class="flex items-center justify-between border-b border-brand-border px-5 py-4">
+        <div>
+          <h2 id="cartTitle" class="font-display text-lg font-extrabold leading-tight">Tu Carrito</h2>
+          <p class="text-xs text-brand-muted">Vista de diseño · La compra se completa en la tienda actual</p>
+        </div>
+        <button type="button" id="cartClose" onclick="closeCartDrawer()" aria-label="Cerrar carrito" class="touch-target flex items-center justify-center rounded-full font-bold hover:bg-brand-soft">✕</button>
+      </div>
+
+      <div class="space-y-1.5 border-b border-brand-border bg-brand-soft px-5 py-3">
+        <p id="shippingText" class="text-xs font-medium text-brand-ink"></p>
+        <div class="h-2 w-full overflow-hidden rounded-full border border-brand-border bg-white">
+          <div id="shippingBar" class="h-full bg-brand-yellow transition-all duration-300" style="width:0%"></div>
+        </div>
+      </div>
+
+      <div id="cartItemsContainer" class="flex-1 space-y-3 overflow-y-auto px-5 py-4"></div>
+
+      <div class="space-y-4 border-t border-brand-border bg-brand-bg p-5">
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-sm">
+            <span class="font-medium text-brand-muted">Subtotal</span>
+            <span id="cartSubtotal" class="font-display text-xl font-extrabold">$ 0.00</span>
+          </div>
+          <p id="cartSubtotalBs" class="text-right text-xs font-semibold text-brand-muted"></p>
+        </div>
+        <div class="space-y-1.5">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-brand-muted">Métodos reales en la tienda</p>
+          <div class="flex flex-wrap gap-1.5 text-[11px] font-semibold text-brand-ink">
+            <span class="rounded-full border border-brand-border bg-white px-2.5 py-1">Transferencia Banesco</span>
+            <span class="rounded-full border border-brand-border bg-white px-2.5 py-1">Pago Móvil Banesco</span>
+            <span class="rounded-full border border-brand-border bg-white px-2.5 py-1">USDT (Binance)</span>
+          </div>
+        </div>
+        <p class="rounded-xl border border-brand-yellow bg-brand-yellow/30 px-3 py-2 text-xs font-medium text-brand-ink">Esta maqueta no crea pedidos. Para comprar con tu cuenta, stock real y pago verificado, vuelve a la tienda actual.</p>
+        <a href="/" class="touch-target flex w-full items-center justify-center rounded-full bg-brand-yellow px-4 py-3 text-sm font-extrabold text-brand-ink transition hover:bg-brand-yellowDark">Ir a la tienda actual →</a>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ==================== NAVEGACIÓN MÓVIL ==================== -->
+  <nav class="fixed bottom-0 left-0 right-0 z-40 border-t border-brand-border bg-white/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden" aria-label="Navegación móvil">
+    <div class="grid h-16 grid-cols-5">
+      <button type="button" onclick="setTab('inicio')" data-mobile-tab="inicio" aria-current="page" class="flex flex-col items-center justify-center gap-0.5 border-t-2 border-brand-yellow text-[10px] font-extrabold text-brand-ink transition">
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        <span>Inicio</span>
+      </button>
+      <button type="button" onclick="setTab('tienda')" data-mobile-tab="tienda" class="flex flex-col items-center justify-center gap-0.5 border-t-2 border-transparent text-[10px] font-bold text-brand-muted transition hover:text-brand-ink">
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
+        <span>Tienda</span>
+      </button>
+      <button type="button" onclick="setTab('favoritos')" data-mobile-tab="favoritos" class="flex flex-col items-center justify-center gap-0.5 border-t-2 border-transparent text-[10px] font-bold text-brand-muted transition hover:text-brand-ink">
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+        <span>Favoritos</span>
+      </button>
+      <button type="button" onclick="openCartDrawer()" class="relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-brand-muted transition hover:text-brand-ink">
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
+        <span>Carrito</span>
+        <span id="mobileCartBadge" class="absolute right-3.5 top-1.5 hidden min-w-[17px] items-center justify-center rounded-full border border-brand-ink bg-brand-yellow px-1 text-[9px] font-extrabold text-brand-ink">0</span>
+      </button>
+      <a href="/portal.html" class="flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-brand-muted transition hover:text-brand-ink">
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><path stroke-linecap="round" stroke-linejoin="round" d="M3.27 6.96L12 12.01l8.73-5.05M12 22.08V12"/></svg>
+        <span>Pedidos</span>
+      </a>
+    </div>
+  </nav>
+
+  <div id="toast" class="pointer-events-none fixed left-1/2 top-20 z-[60] -translate-x-1/2 -translate-y-2 opacity-0 transition-all duration-200">
+    <div id="toastMsg" role="status" aria-live="polite" aria-atomic="true" class="flex items-center gap-2 whitespace-nowrap rounded-full border border-brand-yellow/40 bg-brand-ink px-4 py-2.5 text-xs font-extrabold text-brand-yellow shadow-lg"></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL = 'https://zxhufobqfxmbjpneyiam.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp4aHVmb2JxZnhtYmpwbmV5aWFtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMxNjk2OTEsImV4cCI6MjEwODc0NTY5MX0.EUS-QUdhuhtSk9rgLB11wz-GYF9m01JqhXfT6yT9_Vs';
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const FREE_SHIPPING_GOAL = 50;
+    const FAVORITES_KEY = 'sams_prototipo_favoritos';
+
+    const state = {
+      activeTab: 'inicio',
+      selectedCategory: 'todo',
+      searchQuery: '',
+      showBs: false,
+      heroIndex: 0,
+      products: [],
+      categories: [{ slug: 'todo', name: 'Todo' }],
+      reviews: [],
+      config: {},
+      bcvRate: null,
+      selectedSizes: {},
+      wishlist: [],
+      cart: [],
+      quickViewProductId: null,
+      loadError: null,
+      lastFocus: null,
+      cartLastFocus: null
+    };
+
+    let toastTimer;
+    function escapeHTML(value){
+      if(value === null || value === undefined) return '';
+      return String(value).replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag]));
+    }
+    function prefersReducedMotion(){
+      return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    }
+    function showToast(message){
+      const el = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = message;
+      el.classList.remove('opacity-0', '-translate-y-2');
+      el.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('opacity-0', '-translate-y-2');
+        el.classList.remove('opacity-100', 'translate-y-0');
+      }, 2600);
+    }
+
+    const fmtUSD = amount => '$ ' + Number(amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmtBs = amount => 'Bs ' + Number(amount || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    function formatPrice(amount){
+      if(state.showBs && state.bcvRate) return fmtBs(Number(amount) * state.bcvRate);
+      return fmtUSD(amount);
+    }
+
+    function variantList(product){
+      return (Array.isArray(product && product.product_variants) ? product.product_variants : [])
+        .filter(v => v && v.is_active !== false)
+        .sort((a, b) => String(a.size).localeCompare(String(b.size), 'es', { numeric: true }));
+    }
+    function productStock(product){
+      return variantList(product).reduce((total, v) => total + Math.max(0, Number(v.stock) || 0), 0);
+    }
+    function defaultSize(product){
+      const variants = variantList(product);
+      return ((variants.find(v => Number(v.stock) > 0) || variants[0] || {}).size) || null;
+    }
+    function currentVariant(product){
+      const variants = variantList(product);
+      return variants.find(v => v.size === state.selectedSizes[product.id])
+        || variants.find(v => Number(v.stock) > 0)
+        || variants[0]
+        || null;
+    }
+    function categoryName(slug){
+      const found = state.categories.find(c => c.slug === slug);
+      if(found) return found.name;
+      const text = String(slug || '');
+      return text ? text.charAt(0).toUpperCase() + text.slice(1) : '';
+    }
+    function whatsappUrl(text){
+      const number = String(state.config.whatsapp_number || '').replace(/\D/g, '');
+      if(!number) return '#';
+      return 'https://wa.me/' + number + (text ? '?text=' + encodeURIComponent(text) : '');
+    }
+    function priceQuantityLabel(count){
+      return count === 1 ? '1 producto' : count + ' productos';
+    }
+
+    function readWishlist(){
+      try {
+        const parsed = JSON.parse(localStorage.getItem(FAVORITES_KEY) || '[]');
+        state.wishlist = Array.isArray(parsed) ? parsed.filter(id => typeof id === 'string') : [];
+      } catch(e) { state.wishlist = []; }
+    }
+    function persistWishlist(){
+      try { localStorage.setItem(FAVORITES_KEY, JSON.stringify(state.wishlist)); } catch(e) {}
+    }
+
+    function loadWishlist(){ readWishlist(); }
+
+    function syncBodyScroll(){
+      const locked = !document.getElementById('quickViewOverlay').classList.contains('hidden')
+        || !document.getElementById('cartOverlay').classList.contains('hidden');
+      document.body.style.overflow = locked ? 'hidden' : '';
+    }
+
+    function setNavState(tab){
+      document.querySelectorAll('[data-desktop-tab]').forEach(btn => {
+        const active = btn.getAttribute('data-desktop-tab') === tab;
+        btn.className = active
+          ? 'rounded-full bg-brand-yellow px-4 py-1.5 text-sm font-bold text-brand-ink transition'
+          : 'rounded-full px-4 py-1.5 text-sm font-semibold text-brand-muted transition hover:text-brand-ink';
+        btn.setAttribute('aria-current', active ? 'page' : 'false');
+      });
+      document.querySelectorAll('[data-mobile-tab]').forEach(btn => {
+        const active = btn.getAttribute('data-mobile-tab') === tab;
+        btn.className = active
+          ? 'flex flex-col items-center justify-center gap-0.5 border-t-2 border-brand-yellow text-[10px] font-extrabold text-brand-ink transition'
+          : 'flex flex-col items-center justify-center gap-0.5 border-t-2 border-transparent text-[10px] font-bold text-brand-muted transition hover:text-brand-ink';
+        btn.setAttribute('aria-current', active ? 'page' : 'false');
+      });
+    }
+    function setTab(tab){
+      state.activeTab = tab;
+      ['inicio', 'tienda', 'favoritos'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+      });
+      setNavState(tab);
+      renderAllProducts();
+      window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    }
+
+    function toggleSearchBar(){
+      const bar = document.getElementById('quickSearchBar');
+      const toggle = document.getElementById('searchToggle');
+      bar.classList.toggle('hidden');
+      const open = !bar.classList.contains('hidden');
+      toggle.setAttribute('aria-expanded', String(open));
+      if(open) document.getElementById('searchInput').focus();
+    }
+    function handleSearch(value){
+      state.searchQuery = value.trim().toLowerCase();
+      if(state.activeTab !== 'tienda' && state.searchQuery.length > 0) setTab('tienda');
+      else renderShopGrid();
+    }
+    function clearSearch(){
+      document.getElementById('searchInput').value = '';
+      state.searchQuery = '';
+      const bar = document.getElementById('quickSearchBar');
+      bar.classList.add('hidden');
+      document.getElementById('searchToggle').setAttribute('aria-expanded', 'false');
+      renderShopGrid();
+    }
+    function resetFilters(){
+      state.selectedCategory = 'todo';
+      state.searchQuery = '';
+      document.getElementById('searchInput').value = '';
+      renderFilterChips();
+      renderShopGrid();
+    }
+
+    function renderHero(){
+      const images = Array.isArray(state.config.hero_images) ? state.config.hero_images : [];
+      const details = Array.isArray(state.config.hero_details) ? state.config.hero_details : [];
+      const count = Math.max(images.length, details.length);
+      const dots = document.getElementById('heroDots');
+      const image = document.getElementById('heroImage');
+      if(count === 0){
+        state.heroIndex = 0;
+        image.style.display = 'none';
+        document.getElementById('heroBadge').textContent = "Tiendas Sam's";
+        document.getElementById('heroTitle').textContent = 'Moda que se siente tuya';
+        document.getElementById('heroDesc').textContent = 'Catálogo real de Tiendas Sam\'s.';
+        document.getElementById('heroCtaText').textContent = 'Ver catálogo';
+        dots.innerHTML = '';
+        return;
+      }
+      state.heroIndex = ((state.heroIndex % count) + count) % count;
+      const detail = details[state.heroIndex] || {};
+      const src = images[state.heroIndex] || images[0] || '';
+      if(src){
+        image.style.display = '';
+        image.src = src;
+        image.alt = detail.title ? 'Tiendas Sam\'s — ' + detail.title : "Tiendas Sam's";
+      } else {
+        image.style.display = 'none';
+      }
+      document.getElementById('heroBadge').textContent = detail.badge || "Tiendas Sam's";
+      document.getElementById('heroTitle').textContent = detail.title || 'Moda que se siente tuya';
+      document.getElementById('heroDesc').textContent = detail.desc || 'Catálogo real de Tiendas Sam\'s.';
+      document.getElementById('heroCtaText').textContent = detail.btn_text || 'Ver catálogo';
+      dots.innerHTML = count > 1 ? Array.from({ length: count }, (_, i) =>
+        `<button type="button" onclick="goToHero(${i})" aria-label="Ver diapositiva ${i + 1} de ${count}" ${i === state.heroIndex ? 'aria-current="true"' : ''} class="h-2.5 w-2.5 rounded-full transition ${i === state.heroIndex ? 'bg-brand-yellow' : 'bg-white/55 hover:bg-white'}"></button>`
+      ).join('') : '';
+    }
+    function goToHero(index){
+      state.heroIndex = index;
+      renderHero();
+    }
+    function getHeroCategorySlug(){
+      const details = Array.isArray(state.config.hero_details) ? state.config.hero_details : [];
+      const detail = details[state.heroIndex] || {};
+      const haystack = [detail.btn_text, detail.title, detail.badge, detail.desc].join(' ').toLowerCase();
+      const hints = [
+        ['pantalon', 'pantalones'], ['abrig', 'oversize'], ['chaqueta', 'oversize'], ['bomber', 'oversize'],
+        ['camiseta', 'camisetas'], ['gorra', 'accesorios'], ['accesorio', 'accesorios'], ['maleta', 'maletas']
+      ];
+      for(const [hint, slug] of hints){
+        if(haystack.includes(hint) && state.categories.some(c => c.slug === slug)) return slug;
+      }
+      const direct = state.categories.find(c => c.slug !== 'todo' &&
+        (haystack.includes(String(c.slug).toLowerCase()) || haystack.includes(String(c.name).toLowerCase())));
+      return direct ? direct.slug : 'todo';
+    }
+    function openHeroFeature(){
+      state.searchQuery = '';
+      document.getElementById('searchInput').value = '';
+      setTab('tienda');
+      selectCategory(getHeroCategorySlug());
+    }
+
+    function renderFilterChips(){
+      document.getElementById('filterChips').innerHTML = state.categories.map(cat => {
+        const active = state.selectedCategory === cat.slug;
+        return `<button type="button" onclick="selectCategory('${escapeHTML(cat.slug)}')" aria-pressed="${active}" class="shrink-0 rounded-full border px-4 py-2 text-xs font-extrabold transition ${active ? 'border-brand-yellowDark bg-brand-yellow text-brand-ink shadow-sm' : 'border-brand-border bg-white text-brand-ink hover:border-brand-ink'}">${escapeHTML(cat.name)}</button>`;
+      }).join('');
+    }
+    function selectCategory(slug){
+      if(!state.categories.some(c => c.slug === slug)) slug = 'todo';
+      state.selectedCategory = slug;
+      state.searchQuery = '';
+      document.getElementById('searchInput').value = '';
+      renderFilterChips();
+      renderShopGrid();
+    }
+    function selectSize(productId, size){
+      const product = state.products.find(p => p.id === productId);
+      if(!product) return;
+      const variant = variantList(product).find(v => v.size === size);
+      if(!variant || Number(variant.stock) <= 0) return;
+      state.selectedSizes[productId] = size;
+      renderAllProducts();
+      if(state.quickViewProductId === productId) renderQuickView();
+    }
+    function toggleWishlist(productId){
+      const index = state.wishlist.indexOf(productId);
+      if(index > -1){
+        state.wishlist.splice(index, 1);
+        showToast('Quitado de favoritos');
+      } else {
+        state.wishlist.push(productId);
+        showToast('Guardado en favoritos');
+      }
+      persistWishlist();
+      renderAllProducts();
+    }
+
+    function addToCart(productId){
+      const product = state.products.find(p => p.id === productId);
+      if(!product) return false;
+      const variant = currentVariant(product);
+      if(!variant || Number(variant.stock) <= 0){
+        showToast('Selecciona una talla con stock disponible.');
+        return false;
+      }
+      const existing = state.cart.find(item => item.id === productId && item.size === variant.size);
+      if(existing && existing.qty >= Number(variant.stock)){
+        showToast(`Solo quedan ${variant.stock} unidades de la talla ${variant.size}.`);
+        return false;
+      }
+      if(existing) existing.qty += 1;
+      else state.cart.push({ id: productId, size: variant.size, qty: 1 });
+      renderCart();
+      showToast(`Añadido al carrito · talla ${variant.size}`);
+      return true;
+    }
+    function updateQty(productId, size, delta){
+      const item = state.cart.find(i => i.id === productId && i.size === size);
+      const product = state.products.find(p => p.id === productId);
+      if(!item || !product) return;
+      const variant = variantList(product).find(v => v.size === size);
+      const stock = Number(variant && variant.stock) || 0;
+      const next = item.qty + delta;
+      if(next > stock){
+        showToast(`Solo quedan ${stock} unidades de la talla ${size}.`);
+        return;
+      }
+      if(next <= 0) state.cart = state.cart.filter(i => !(i.id === productId && i.size === size));
+      else item.qty = next;
+      renderCart();
+    }
+
+    function productCardHTML(product){
+      const variants = variantList(product);
+      const active = currentVariant(product);
+      const isFav = state.wishlist.includes(product.id);
+      const stock = productStock(product);
+      const activeStock = active ? Number(active.stock) || 0 : 0;
+      const badgeText = stock <= 0 ? 'Agotado' : (product.badge || '');
+      const badge = badgeText ? `<span class="pointer-events-none absolute left-2.5 top-2.5 rounded-full bg-brand-yellow px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-brand-ink shadow-sm">${escapeHTML(badgeText)}</span>` : '';
+      const sizeButtons = variants.length
+        ? variants.map(v => {
+            const available = Number(v.stock) > 0;
+            const selected = active && active.size === v.size;
+            return `<button type="button" onclick="selectSize('${product.id}', '${escapeHTML(v.size)}')" ${available ? '' : 'disabled'} aria-pressed="${selected}" class="touch-target min-w-[44px] flex-1 rounded-lg border px-2 text-[11px] font-extrabold transition ${selected ? 'border-brand-ink bg-brand-ink text-brand-yellow' : 'border-brand-border bg-brand-bg text-brand-muted hover:border-brand-ink'} ${available ? '' : 'cursor-not-allowed opacity-40'}">${escapeHTML(v.size)}</button>`;
+          }).join('')
+        : '<span class="text-xs text-brand-muted">Sin tallas disponibles</span>';
+      const stockLine = active
+        ? (activeStock > 0 ? `${activeStock} disponibles en talla ${escapeHTML(active.size)}` : 'Sin stock en esta talla')
+        : 'Sin stock';
+      return `
+        <article class="group flex flex-col overflow-hidden rounded-2xl border border-brand-border bg-brand-surface shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+          <div class="img-fallback-bg relative aspect-[4/5] overflow-hidden">
+            <button type="button" onclick="openQuickView('${product.id}')" aria-label="Vista rápida de ${escapeHTML(product.name)}" class="block h-full w-full">
+              <img src="${escapeHTML(product.image_url || '')}" onerror="this.style.opacity='0'" alt="${escapeHTML(product.name)}" loading="lazy" class="h-full w-full object-cover transition duration-300 group-hover:scale-[1.04]">
+            </button>
+            ${badge}
+            <button type="button" onclick="toggleWishlist('${product.id}')" aria-label="${isFav ? 'Quitar de favoritos' : 'Guardar en favoritos'}" aria-pressed="${isFav}" class="touch-target absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-full border border-brand-border bg-white/95 transition active:scale-90">
+              <svg class="h-4 w-4 ${isFav ? 'fill-brand-ink text-brand-ink' : 'text-brand-ink'}" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+            </button>
+          </div>
+          <div class="flex flex-1 flex-col justify-between gap-3 p-3 sm:p-3.5">
+            <div class="space-y-1">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-brand-muted">${escapeHTML(categoryName(product.category))}</p>
+              <button type="button" onclick="openQuickView('${product.id}')" class="line-clamp-2 text-left text-sm font-bold leading-snug hover:underline">${escapeHTML(product.name)}</button>
+              <p class="font-display text-lg font-extrabold text-brand-ink">${formatPrice(product.price_usdt)}</p>
+              <p class="text-[10px] font-medium text-brand-muted">${stockLine}</p>
+            </div>
+            <div class="space-y-2">
+              <div class="flex flex-wrap items-center gap-1">${sizeButtons}</div>
+              <button type="button" onclick="addToCart('${product.id}')" ${!active || activeStock <= 0 ? 'disabled' : ''} class="touch-target w-full rounded-xl bg-brand-yellow px-2 text-xs font-extrabold text-brand-ink transition hover:bg-brand-yellowDark disabled:cursor-not-allowed disabled:opacity-40">${!active || activeStock <= 0 ? 'Agotado' : 'Añadir al carrito'}</button>
+            </div>
+          </div>
+        </article>`;
+    }
+
+    function loadingMarkup(){
+      return '<div class="col-span-full py-14 text-center text-sm text-brand-muted"><span class="mr-2 inline-block h-5 w-5 animate-spin rounded-full border-2 border-brand-border border-t-brand-ink align-middle"></span>Cargando catálogo real…</div>';
+    }
+    function errorMarkup(message){
+      return `<div class="col-span-full space-y-3 rounded-3xl border border-brand-border bg-white p-10 text-center"><p class="font-display text-lg font-bold">No pudimos cargar el catálogo</p><p class="text-sm text-brand-muted">${escapeHTML(message || 'Revisa tu conexión e inténtalo de nuevo.')}</p><button type="button" onclick="loadData()" class="touch-target rounded-full bg-brand-yellow px-5 py-2.5 text-xs font-extrabold text-brand-ink">Reintentar</button></div>`;
+    }
+    function renderLoadError(message){
+      document.getElementById('featuredGrid').innerHTML = errorMarkup(message);
+      document.getElementById('shopGrid').innerHTML = errorMarkup(message);
+      document.getElementById('resultsCount').textContent = '';
+      document.getElementById('reviewsSection').classList.add('hidden');
+    }
+    function renderShopGrid(){
+      if(state.loadError){ document.getElementById('shopGrid').innerHTML = errorMarkup(state.loadError); return; }
+      if(state.products.length === 0) return;
+      const filtered = state.products.filter(p => {
+        const inCategory = state.selectedCategory === 'todo' || p.category === state.selectedCategory;
+        const text = [p.name, p.category].join(' ').toLowerCase();
+        return inCategory && (!state.searchQuery || text.includes(state.searchQuery));
+      });
+      document.getElementById('resultsCount').textContent = priceQuantityLabel(filtered.length);
+      if(filtered.length === 0){
+        const query = state.searchQuery;
+        const title = query ? `No encontramos productos para «${escapeHTML(query)}»` : 'No hay productos en esta categoría';
+        const whatsapp = whatsappUrl('Hola, busco un producto en Tiendas Sam\'s.');
+        document.getElementById('shopGrid').innerHTML = `
+          <div class="col-span-2 space-y-4 rounded-3xl border border-brand-border bg-white p-10 text-center md:col-span-4">
+            <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-yellow text-lg font-extrabold text-brand-ink">?</div>
+            <div class="space-y-1">
+              <h3 class="font-display text-lg font-bold">${title}</h3>
+              <p class="text-sm text-brand-muted">Prueba con otra búsqueda o escríbenos por WhatsApp si buscas una prenda específica.</p>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <button type="button" onclick="resetFilters()" class="touch-target rounded-full bg-brand-yellow px-5 py-2.5 text-xs font-extrabold text-brand-ink transition hover:bg-brand-yellowDark">Ver todo el catálogo</button>
+              <a href="${whatsapp}" target="_blank" rel="noopener" class="touch-target inline-flex items-center rounded-full bg-brand-ink px-5 py-2.5 text-xs font-bold text-white transition hover:bg-brand-ink/90">Preguntar por WhatsApp</a>
+            </div>
+          </div>`;
+        return;
+      }
+      document.getElementById('shopGrid').innerHTML = filtered.map(productCardHTML).join('');
+    }
+    function renderWishlist(){
+      if(state.loadError) return;
+      const wish = state.products.filter(p => state.wishlist.includes(p.id));
+      const grid = document.getElementById('wishlistGrid');
+      const empty = document.getElementById('wishlistEmptyState');
+      grid.innerHTML = wish.map(productCardHTML).join('');
+      empty.classList.toggle('hidden', wish.length > 0);
+    }
+    function renderAllProducts(){
+      if(state.loadError){
+        document.getElementById('featuredGrid').innerHTML = errorMarkup(state.loadError);
+        document.getElementById('shopGrid').innerHTML = errorMarkup(state.loadError);
+        document.getElementById('wishlistGrid').innerHTML = '';
+        return;
+      }
+      if(state.products.length === 0) return;
+      document.getElementById('featuredGrid').innerHTML = state.products.slice(0, 4).map(productCardHTML).join('');
+      renderShopGrid();
+      renderWishlist();
+    }
+
+    function renderReviews(){
+      const reviews = Array.isArray(state.reviews) ? state.reviews : [];
+      const withComment = reviews.filter(r => String(r.comment || '').trim());
+      if(withComment.length === 0){
+        document.getElementById('reviewsSection').classList.add('hidden');
+        return;
+      }
+      const rated = reviews.filter(r => Number(r.rating) > 0);
+      const average = rated.length ? rated.reduce((sum, r) => sum + Number(r.rating), 0) / rated.length : 0;
+      document.getElementById('reviewsSummary').textContent = average
+        ? `★ ${average.toFixed(1)} / 5 · ${reviews.length} ${reviews.length === 1 ? 'reseña' : 'reseñas'}`
+        : `${reviews.length} ${reviews.length === 1 ? 'reseña' : 'reseñas'}`;
+      document.getElementById('reviewsCarousel').innerHTML = withComment.slice(0, 3).map(r => {
+        const name = String(r.customer_name || '').includes('@') ? 'Cliente' : (String(r.customer_name || '').trim() || 'Cliente');
+        const rating = Math.max(1, Math.min(5, Math.round(Number(r.rating) || 5)));
+        const date = r.created_at ? new Date(r.created_at).toLocaleDateString('es-VE', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+        return `<article class="min-w-[82%] snap-start space-y-3 rounded-2xl border border-brand-border bg-white p-5 sm:min-w-[46%] md:min-w-0">
+          <div class="flex items-center justify-between gap-2">
+            <span class="rounded-full bg-brand-yellow/40 px-2 py-0.5 text-[11px] font-bold text-brand-ink" aria-label="${rating} de 5 estrellas">${'★'.repeat(rating)}${'☆'.repeat(5 - rating)}</span>
+            <span class="text-[11px] font-medium text-brand-muted">${escapeHTML(date)}</span>
+          </div>
+          <p class="text-sm leading-relaxed text-brand-ink">“${escapeHTML(r.comment)}”</p>
+          <p class="text-xs font-bold text-brand-muted">— ${escapeHTML(name)}</p>
+        </article>`;
+      }).join('');
+      document.getElementById('reviewsSection').classList.remove('hidden');
+    }
+
+    function renderQuickView(){
+      const product = state.products.find(p => p.id === state.quickViewProductId);
+      if(!product) return;
+      const variant = currentVariant(product);
+      const stock = variant ? Number(variant.stock) || 0 : 0;
+      const image = document.getElementById('qvImage');
+      image.style.opacity = '1';
+      image.src = product.image_url || '';
+      image.alt = product.name || '';
+      image.onerror = () => { image.style.opacity = '0'; };
+      const tag = document.getElementById('qvTag');
+      if(product.badge){
+        tag.textContent = product.badge;
+        tag.classList.remove('hidden');
+      } else {
+        tag.classList.add('hidden');
+      }
+      document.getElementById('qvCategory').textContent = categoryName(product.category);
+      document.getElementById('qvTitle').textContent = product.name;
+      document.getElementById('qvPrice').textContent = formatPrice(product.price_usdt);
+      document.getElementById('qvStock').textContent = !variant
+        ? 'Sin tallas disponibles'
+        : (stock > 0 ? `${stock} disponibles en talla ${variant.size}` : 'Sin stock en esta talla');
+      const variants = variantList(product);
+      document.getElementById('qvSizes').innerHTML = variants.length
+        ? variants.map(v => {
+            const selected = variant && variant.size === v.size;
+            const available = Number(v.stock) > 0;
+            return `<button type="button" onclick="selectSize('${product.id}', '${escapeHTML(v.size)}')" ${available ? '' : 'disabled'} aria-pressed="${selected}" class="touch-target min-w-[56px] rounded-xl border px-3 text-xs font-extrabold transition ${selected ? 'border-brand-ink bg-brand-ink text-brand-yellow' : 'border-brand-border bg-brand-bg text-brand-ink hover:border-brand-ink'} ${available ? '' : 'cursor-not-allowed opacity-40'}">${escapeHTML(v.size)}</button>`;
+          }).join('')
+        : '<span class="text-xs text-brand-muted">Sin tallas disponibles</span>';
+      const addButton = document.getElementById('qvAddBtn');
+      addButton.disabled = !variant || stock <= 0;
+      addButton.textContent = (!variant || stock <= 0) ? 'Agotado' : 'Añadir al carrito';
+      document.getElementById('qvFullLink').href = '/?product=' + encodeURIComponent(product.id);
+    }
+    function openQuickView(productId){
+      const product = state.products.find(p => p.id === productId);
+      if(!product) return;
+      if(state.quickViewProductId === null) state.lastFocus = document.activeElement;
+      state.quickViewProductId = productId;
+      renderQuickView();
+      document.getElementById('quickViewOverlay').classList.remove('hidden');
+      syncBodyScroll();
+      document.getElementById('qvClose').focus();
+    }
+    function closeQuickView(){
+      if(state.quickViewProductId === null) return;
+      state.quickViewProductId = null;
+      document.getElementById('quickViewOverlay').classList.add('hidden');
+      syncBodyScroll();
+      if(state.lastFocus && typeof state.lastFocus.focus === 'function') state.lastFocus.focus();
+      state.lastFocus = null;
+    }
+    function addFromQuickView(){
+      const ok = addToCart(state.quickViewProductId);
+      if(ok) closeQuickView();
+    }
+
+    function renderCart(){
+      state.cart = state.cart.filter(item => {
+        const product = state.products.find(p => p.id === item.id);
+        const variant = product && variantList(product).find(v => v.size === item.size);
+        return !!(product && variant && Number(variant.stock) > 0);
+      });
+      state.cart.forEach(item => {
+        const product = state.products.find(p => p.id === item.id);
+        const variant = variantList(product).find(v => v.size === item.size);
+        const stock = Number(variant.stock) || 0;
+        if(item.qty > stock) item.qty = stock;
+      });
+      const totalQty = state.cart.reduce((sum, i) => sum + i.qty, 0);
+      document.getElementById('headerCartCount').textContent = totalQty;
+      const mobileBadge = document.getElementById('mobileCartBadge');
+      mobileBadge.textContent = totalQty;
+      mobileBadge.classList.toggle('hidden', totalQty === 0);
+      mobileBadge.classList.toggle('flex', totalQty > 0);
+      const container = document.getElementById('cartItemsContainer');
+      if(state.cart.length === 0){
+        container.innerHTML = `<div class="flex h-full flex-col items-center justify-center space-y-3 py-12 text-center">
+          <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-yellow text-brand-ink"><svg class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg></div>
+          <p class="text-sm font-bold">Tu carrito está vacío</p>
+          <p class="max-w-[230px] text-xs text-brand-muted">Agrega tus prendas favoritas y revisa el total en USD o Bs.</p>
+          <button type="button" onclick="closeCartDrawer(); setTab('tienda');" class="touch-target rounded-full bg-brand-yellow px-5 py-2.5 text-xs font-extrabold text-brand-ink">Explorar catálogo</button>
+        </div>`;
+      } else {
+        container.innerHTML = state.cart.map(item => {
+          const product = state.products.find(p => p.id === item.id);
+          const variant = variantList(product).find(v => v.size === item.size);
+          const price = Number(product.price_usdt) || 0;
+          return `<div class="flex gap-3 rounded-2xl border border-brand-border bg-brand-bg/60 p-3">
+            <div class="img-fallback-bg h-20 w-16 shrink-0 overflow-hidden rounded-xl border border-brand-border"><img src="${escapeHTML(product.image_url || '')}" alt="${escapeHTML(product.name)}" onerror="this.style.opacity='0'" class="h-full w-full object-cover"></div>
+            <div class="flex min-w-0 flex-1 flex-col justify-between">
+              <div>
+                <h3 class="truncate text-xs font-bold">${escapeHTML(product.name)}</h3>
+                <p class="text-[11px] font-medium text-brand-muted">Talla <span class="font-bold text-brand-ink">${escapeHTML(item.size)}</span> · ${formatPrice(price)}</p>
+                <p class="text-[10px] text-brand-muted">${Number(variant.stock)} disponibles</p>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <div class="inline-flex items-center rounded-lg border border-brand-border bg-white">
+                  <button type="button" onclick="updateQty('${item.id}', '${escapeHTML(item.size)}', -1)" aria-label="Disminuir cantidad de ${escapeHTML(product.name)}" class="flex h-9 w-9 items-center justify-center text-xs font-extrabold hover:bg-brand-soft">−</button>
+                  <span class="px-2 text-xs font-extrabold" aria-label="Cantidad">${item.qty}</span>
+                  <button type="button" onclick="updateQty('${item.id}', '${escapeHTML(item.size)}', 1)" aria-label="Aumentar cantidad de ${escapeHTML(product.name)}" class="flex h-9 w-9 items-center justify-center text-xs font-extrabold hover:bg-brand-soft">+</button>
+                </div>
+                <span class="text-xs font-extrabold">${formatPrice(price * item.qty)}</span>
+              </div>
+            </div>
+          </div>`;
+        }).join('');
+      }
+      const subtotal = state.cart.reduce((sum, i) => {
+        const product = state.products.find(p => p.id === i.id);
+        return sum + (product ? Number(product.price_usdt) || 0 : 0) * i.qty;
+      }, 0);
+      document.getElementById('cartSubtotal').textContent = formatPrice(subtotal);
+      document.getElementById('cartSubtotalBs').textContent = state.bcvRate
+        ? `Referencia BCV: ${fmtUSD(subtotal)} = ${fmtBs(subtotal * state.bcvRate)}`
+        : 'Tasa BCV no disponible';
+      const remaining = Math.max(0, FREE_SHIPPING_GOAL - subtotal);
+      document.getElementById('shippingBar').style.width = Math.min(100, (subtotal / FREE_SHIPPING_GOAL) * 100) + '%';
+      document.getElementById('shippingText').innerHTML = remaining === 0
+        ? '¡Listo! Tienes <strong>envío gratis nacional</strong>.'
+        : `Te faltan <strong>${fmtUSD(remaining)}</strong> para envío gratis nacional.`;
+    }
+    function openCartDrawer(){
+      if(state.quickViewProductId !== null) closeQuickView();
+      state.cartLastFocus = document.activeElement;
+      document.getElementById('cartOverlay').classList.remove('hidden');
+      syncBodyScroll();
+      document.getElementById('cartClose').focus();
+    }
+    function closeCartDrawer(){
+      if(document.getElementById('cartOverlay').classList.contains('hidden')) return;
+      document.getElementById('cartOverlay').classList.add('hidden');
+      syncBodyScroll();
+      if(state.cartLastFocus && typeof state.cartLastFocus.focus === 'function') state.cartLastFocus.focus();
+      state.cartLastFocus = null;
+    }
+    function toggleCurrency(){
+      if(!state.bcvRate){
+        showToast('La tasa BCV no está disponible en este momento.');
+        return;
+      }
+      state.showBs = !state.showBs;
+      document.getElementById('currencyLabel').textContent = state.showBs ? 'Bs' : 'USD';
+      document.getElementById('currencyToggle').setAttribute('aria-label', state.showBs ? 'Mostrar precios en dólares' : 'Mostrar precios en bolívares');
+      renderAllProducts();
+      renderCart();
+      if(state.quickViewProductId !== null) renderQuickView();
+      showToast(state.showBs ? 'Precios de referencia en bolívares (BCV)' : 'Precios en dólares');
+    }
+
+    async function fetchRate(){
+      try {
+        const res = await fetch('https://ve.dolarapi.com/v1/dolares/oficial', { signal: AbortSignal.timeout(5000) });
+        if(res.ok){
+          const data = await res.json();
+          if(data && Number(data.promedio) > 0) return Number(data.promedio);
+        }
+      } catch(e) {}
+      const fallback = Number(state.config.bcv_rate);
+      return fallback > 0 ? fallback : null;
+    }
+    async function loadData(){
+      state.loadError = null;
+      document.getElementById('featuredGrid').innerHTML = loadingMarkup();
+      document.getElementById('shopGrid').innerHTML = loadingMarkup();
+      document.getElementById('resultsCount').textContent = '';
+      try {
+        const [productsResult, categoriesResult, reviewsResult, configResult] = await Promise.all([
+          supabaseClient.from('products').select('*, product_variants(*)').eq('is_active', true).order('created_at', { ascending: false }),
+          supabaseClient.from('categories').select('name,slug').order('name'),
+          supabaseClient.from('reviews').select('customer_name,rating,comment,created_at').eq('is_approved', true).order('created_at', { ascending: false }).limit(20),
+          supabaseClient.from('site_config').select('hero_images,hero_details,bcv_rate,whatsapp_number,contact_email').eq('id', 1).single()
+        ]);
+        if(productsResult.error) throw productsResult.error;
+        state.products = (productsResult.data || []).filter(p => p && p.is_active !== false);
+        state.categories = [{ slug: 'todo', name: 'Todo' }, ...((categoriesResult.data || []))];
+        state.reviews = reviewsResult.data || [];
+        state.config = configResult.data || {};
+        state.bcvRate = await fetchRate();
+        state.selectedCategory = 'todo';
+        state.searchQuery = '';
+        document.getElementById('searchInput').value = '';
+        state.selectedSizes = {};
+        state.products.forEach(p => { state.selectedSizes[p.id] = defaultSize(p); });
+        state.cart = state.cart.filter(item => state.products.some(p => p.id === item.id));
+        const whatsapp = whatsappUrl('Hola, te escribo desde la tienda de Tiendas Sam\'s.');
+        document.getElementById('footerWhatsapp').href = whatsapp;
+        document.getElementById('footerEmail').href = 'mailto:' + (state.config.contact_email || 'hola@tiendassams.com');
+        renderHero();
+        renderFilterChips();
+        renderAllProducts();
+        renderReviews();
+        renderCart();
+        document.getElementById('currencyLabel').textContent = state.showBs ? 'Bs' : 'USD';
+        setTab(state.activeTab);
+      } catch(error){
+        console.error('Error cargando datos reales del prototipo', error);
+        state.loadError = error && error.message ? error.message : 'No se pudo conectar con la tienda.';
+        renderLoadError(state.loadError);
+      }
+    }
+
+    document.addEventListener('keydown', event => {
+      if(event.key !== 'Escape') return;
+      if(state.quickViewProductId !== null){ closeQuickView(); return; }
+      if(!document.getElementById('cartOverlay').classList.contains('hidden')){ closeCartDrawer(); return; }
+      if(!document.getElementById('quickSearchBar').classList.contains('hidden')){
+        clearSearch();
+        document.getElementById('searchToggle').focus();
+      }
+    });
+
+    loadWishlist();
+    loadData();
+  </script>
+</body>
+</html>
