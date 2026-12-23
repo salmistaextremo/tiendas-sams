@@ -1,9 +1,9 @@
 /**
  * Tiendas Sam's — Service Worker
- * Versión: v12 (2026-12) - Menú lateral de administración y caché de seguridad
+ * Versión: v13 (2026-12) - KPIs móviles del administrador y caché de seguridad
  */
 
-const CACHE_NAME = 'tiendas-sams-v12';
+const CACHE_NAME = 'tiendas-sams-v13';
 
 const PRECACHE_ASSETS = [
   '/',

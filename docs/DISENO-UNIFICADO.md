@@ -89,6 +89,10 @@ comprobantes, pedidos, abonos y PWA se conservan.
 - Cabecera fija translúcida.
 - KPIs con radio 24 px y tipografía Inter; barras de color laterales retiradas
   para priorizar jerarquía de contenido.
+- **KPIs en móvil:** «Ventas del Mes» ocupa toda la fila como tarjeta principal;
+  «Pedidos por Enviar», «Pagos por Verificar» y «Bajo Inventario» se muestran
+  juntas en una sola fila de tres columnas iguales con tipografía y relleno
+  compactos.
 - Pestañas en una píldora blanca con la activa en amarillo.
 - Tablas, filtros, botones y modales con las mismas escalas visuales.
 - No se modificó ningún permiso ni dato de gestión.
@@ -132,6 +136,7 @@ Pruebas en Edge headless con emulación móvil real (390 × 844):
 | Botones de cabecera | USD circular negro y carrito negro con bolsa amarilla/contador blanco |
 | Menú lateral de admin | 11 pestañas + descarga; barra negra/texto blanco; cambio de panel y cierre con Escape |
 | Permisos de vendedor | Solo Pedidos, Abonos y Descargar reporte |
+| KPIs móviles (486 px) | 3 columnas; primera tarjeta a todo el ancho; las otras tres en la misma fila (145 px cada una) |
 | Errores de JavaScript en las pruebas | Ninguno |
 
 La validación se hizo contra la estación local con datos reales de Supabase.
