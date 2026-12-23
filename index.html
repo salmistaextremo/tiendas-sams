@@ -462,12 +462,15 @@
       
       <div class="header-right">
         <div class="header-icons">
-          <button onclick="window.location.href='/portal.html'" class="header-icon" aria-label="Mi cuenta">
+          <button type="button" onclick="window.location.href='/portal.html'" class="header-icon header-account-btn" aria-label="Mi cuenta">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
           </button>
-          <button onclick="openCart()" class="header-icon" style="position:relative;" aria-label="Abrir carrito">
+          <button type="button" id="currencyToggle" class="currency-toggle" onclick="toggleDisplayCurrency()" aria-label="Cambiar moneda a bolívares" aria-pressed="false" title="Cambiar moneda">
+            <span id="currencyToggleLabel">USD</span>
+          </button>
+          <button type="button" onclick="openCart()" class="header-cart-btn" aria-label="Abrir carrito">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
-            <span class="cart-badge" id="cartCount">0</span>
+            <span class="header-cart-count" id="cartCount">0</span>
           </button>
         </div>
         <div class="header-center" id="userGreeting">
@@ -662,6 +665,8 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 let bcvRate = null;
+let displayCurrency = 'USD';
+try { displayCurrency = localStorage.getItem('sams_display_currency') === 'BS' ? 'BS' : 'USD'; } catch(e) {}
 let PRODUCTS = [], cart = [], currentFilter = "todo", selectedSize = null, selectedVariant = null, currentProduct = null, currentQty = 1, paymentPlan = "contado", paymentMethod = "bs_transfer";
 let cardSelectedSizes = {};
 let isLoginMode = true, DYNAMIC_CATEGORIES = [], currentSiteConfig = {}, currentDiscount = 0, appliedCouponCode = null, userGiftCards = [], shippingStates = [], selectedShippingState = "", currentShippingCost = 0;
@@ -682,6 +687,44 @@ try {
 
 const fmtUSD = n => "$ " + Number(n || 0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const fmtBs = n => { if (!bcvRate) return "Bs —"; return "Bs " + Number(n || 0).toLocaleString('es-VE',{minimumFractionDigits:0,maximumFractionDigits:2}); };
+function fmtPrice(amountUsd) {
+  if(displayCurrency === 'BS' && bcvRate) return fmtBs(Number(amountUsd || 0) * bcvRate);
+  return fmtUSD(amountUsd);
+}
+function fmtPriceReference(amountUsd) {
+  if(displayCurrency === 'BS') return fmtUSD(amountUsd);
+  return bcvRate ? fmtBs(Number(amountUsd || 0) * bcvRate) : 'Tasa BCV no disponible';
+}
+function updateCurrencyToggle() {
+  const button = document.getElementById('currencyToggle');
+  const label = document.getElementById('currencyToggleLabel');
+  if(!button || !label) return;
+  const showingBs = displayCurrency === 'BS';
+  label.textContent = showingBs ? 'Bs' : 'USD';
+  button.setAttribute('aria-pressed', String(showingBs));
+  button.setAttribute('aria-label', showingBs ? 'Cambiar moneda a dólares estadounidenses' : 'Cambiar moneda a bolívares');
+  button.title = showingBs ? 'Mostrando bolívares · cambiar a USD' : 'Mostrando dólares · cambiar a Bs';
+}
+function toggleDisplayCurrency() {
+  if(document.getElementById('checkoutModal')?.classList.contains('open')) {
+    showToast('Cierra o finaliza el checkout para cambiar la moneda.', 'error');
+    return;
+  }
+  if(displayCurrency === 'USD' && !bcvRate) {
+    showToast('La tasa BCV no está disponible en este momento.', 'error');
+    return;
+  }
+  displayCurrency = displayCurrency === 'USD' ? 'BS' : 'USD';
+  try { localStorage.setItem('sams_display_currency', displayCurrency); } catch(e) {}
+  updateCurrencyToggle();
+  if(PRODUCTS.length > 0) renderProducts(true, PRODUCTS);
+  if(currentProduct) {
+    const modalPrice = document.getElementById('pvPriceDisplay');
+    if(modalPrice) modalPrice.textContent = fmtPrice(currentProduct.price_usdt);
+  }
+  renderCart();
+  showToast(displayCurrency === 'BS' ? 'Precios convertidos a bolívares (tasa BCV)' : 'Precios en dólares estadounidenses');
+}
 const roundMoney = n => Math.round((Number(n || 0) + Number.EPSILON) * 100) / 100;
 
 function newRequestId() {
@@ -900,7 +943,7 @@ function renderProducts(isReset = false, list = null) {
       <div class="product-info">
         <span class="product-cat">${escapeHTML(categoryDisplayName(p.category))}</span>
         <button type="button" class="product-name-btn" onclick="openProduct('${p.id}')">${escapeHTML(p.name)}</button>
-        <span class="product-price">${fmtUSD(p.price_usdt)}</span>
+        <span class="product-price">${fmtPrice(p.price_usdt)}</span>
         <span class="product-stock-line">${stockLine}</span>
         <div class="product-card-sizes" role="group" aria-label="Tallas de ${escapeHTML(p.name)}">${sizeButtons}</div>
         <button type="button" class="product-add-btn" onclick="addCardToCart('${p.id}')" ${!cardVariant || cardStock <= 0 ? 'disabled' : ''}>${!cardVariant || cardStock <= 0 ? 'Agotado' : 'Añadir al carrito'}</button>
@@ -963,7 +1006,7 @@ function openProduct(id){
       <div class="detail-info">
         <div class="pv-category">${escapeHTML(p.category)}</div>
         <h3 id="pvProductName">${escapeHTML(p.name)}</h3>
-        <div class="pv-price-row"><div class="dprice">${fmtUSD(p.price_usdt)}</div></div>
+        <div class="pv-price-row"><div class="dprice" id="pvPriceDisplay">${fmtPrice(p.price_usdt)}</div></div>
         <div class="pv-availability"><span id="modalStockLabel">${selectedVariant ? Number(selectedVariant.stock) : 0}</span> <span id="modalStockWord">disponibles</span></div>
 
         <div class="sizes" id="sizesBox">${variants.length ? variants.map(v=>`<button class="s-opt ${selectedVariant && v.id===selectedVariant.id?'selected':''}" ${Number(v.stock)<=0?'disabled style="opacity:.45; cursor:not-allowed;"':''} onclick="pickVariant('${escapeHTML(v.id)}')">${escapeHTML(v.size)}${Number(v.stock)<=0?' — agotada':''}</button>`).join('') : '<span style="font-size:13px; color:var(--muted);">Sin tallas disponibles</span>'}</div>
@@ -1071,14 +1114,14 @@ function renderCart(){
         ${it.note ? `<div style="font-size:11px; color:#888; margin-bottom:8px;">📝 ${escapeHTML(it.note)}</div>` : ''}
         <div class="ci-row">
           <div class="qty"><button onclick="changeQty(${idx},-1)">−</button><span>${it.qty}</span><button onclick="changeQty(${idx},1)">+</button></div>
-          <div style="font-weight:700;">${fmtUSD(it.price_usdt*it.qty)}</div>
+          <div style="font-weight:700;">${fmtPrice(it.price_usdt*it.qty)}</div>
         </div>
         <button class="ci-remove" onclick="removeItem(${idx})">Eliminar</button>
       </div>
     </div>
   `).join('');
   const totalUsd = roundMoney(cart.reduce((s,i)=>s + i.price_usdt*i.qty, 0));
-  foot.innerHTML = `<div class="tot-row"><span>Subtotal</span><span>${fmtUSD(totalUsd)}</span></div><div class="tot-row"><span>Total en Bs</span><span>${fmtBs(totalUsd * (bcvRate||0))}</span></div><div class="tot-row total"><span>Total</span><span>${fmtUSD(totalUsd)}</span></div><button class="btn-primary" onclick="openCheckout()">Finalizar Compra</button>`;
+  foot.innerHTML = `<div class="tot-row"><span>Subtotal</span><span>${fmtPrice(totalUsd)}</span></div><div class="tot-row"><span>${displayCurrency === 'BS' ? 'Referencia en USD' : 'Total en Bs'}</span><span>${fmtPriceReference(totalUsd)}</span></div><div class="tot-row total"><span>Total</span><span>${fmtPrice(totalUsd)}</span></div><button class="btn-primary" onclick="openCheckout()">Finalizar Compra</button>`;
 }
 
 let cartRefreshPromise = null;
@@ -1251,9 +1294,9 @@ function renderCheckout(profile){
 
     <div id="creditFields" style="display:${paymentPlan==='credito'?'block':'none'}; margin-bottom:24px; background:var(--bg); padding:16px; border-radius:12px; border:1px solid var(--border);">
       <p style="font-size:13px; margin-bottom:12px; font-weight:600;">Cuotas a pagar ahora (debes incluir la primera):</p>
-      <label style="display:flex; align-items:center; gap:8px; margin-bottom:8px; font-size:14px;"><input type="checkbox" id="cuota1" checked onchange="syncCreditInstallments(this)"> Cuota 01 (${fmtUSD(creditoCuota)})</label>
-      <label style="display:flex; align-items:center; gap:8px; margin-bottom:8px; font-size:14px;"><input type="checkbox" id="cuota2" onchange="syncCreditInstallments(this)"> Cuota 02 (${fmtUSD(creditoCuota)})</label>
-      <label style="display:flex; align-items:center; gap:8px; font-size:14px;"><input type="checkbox" id="cuota3" onchange="syncCreditInstallments(this)"> Cuota 03 (${fmtUSD(creditoUltima)})</label>
+      <label style="display:flex; align-items:center; gap:8px; margin-bottom:8px; font-size:14px;"><input type="checkbox" id="cuota1" checked onchange="syncCreditInstallments(this)"> Cuota 01 (${fmtPrice(creditoCuota)})</label>
+      <label style="display:flex; align-items:center; gap:8px; margin-bottom:8px; font-size:14px;"><input type="checkbox" id="cuota2" onchange="syncCreditInstallments(this)"> Cuota 02 (${fmtPrice(creditoCuota)})</label>
+      <label style="display:flex; align-items:center; gap:8px; font-size:14px;"><input type="checkbox" id="cuota3" onchange="syncCreditInstallments(this)"> Cuota 03 (${fmtPrice(creditoUltima)})</label>
     </div>
 
     <div id="layawayFields" style="display:${paymentPlan==='apartado'?'block':'none'}; margin-bottom:24px; background:var(--bg); padding:16px; border-radius:12px; border:1px solid var(--border);">
@@ -1269,7 +1312,7 @@ function renderCheckout(profile){
       ${userGiftCards.map(gc => `
         <label class="gc-item" id="gc-label-${gc.id}" style="display:flex; align-items:center; gap:12px; background:#111; padding:12px; border-radius:12px; margin-bottom:8px; cursor:pointer; color:#ffd700; border:1px solid #333;">
           <input type="checkbox" class="gc-checkbox" value="${gc.id}" data-amount="${Number(gc.remaining_amount || 0)}" onchange="toggleGiftCard('${gc.id}', this)">
-          <div style="font-weight:700;">Saldo: $${Number(gc.remaining_amount || 0).toFixed(2)}</div>
+          <div style="font-weight:700;">Saldo: ${fmtPrice(Number(gc.remaining_amount || 0))}</div>
           <div style="font-family:monospace; font-size:11px; color:#aaa;">${String(gc.id).slice(0,8).toUpperCase()}</div>
         </label>
       `).join('')}
@@ -1297,13 +1340,13 @@ function renderCheckout(profile){
     </div>
 
     <div class="summary">
-      <div class="tot-row"><span>Total pedido</span><span>${fmtUSD(totalUsdt)}</span></div>
-      <div class="tot-row"><span>Total Bs (Tasa BCV)</span><span>${fmtBs(totalBs)}</span></div>
+      <div class="tot-row"><span>Total pedido</span><span>${fmtPrice(totalUsdt)}</span></div>
+      <div class="tot-row"><span>${displayCurrency === 'BS' ? 'Referencia en USD' : 'Total en Bs (Tasa BCV)'}</span><span>${fmtPriceReference(totalUsdt)}</span></div>
       <div class="tot-row total" style="border:none; padding-top:8px;">
         <span>A pagar ahora</span>
         <div style="text-align: right;">
-          <span id="amountToPay" style="display:block; font-size: 20px;">${fmtUSD(paymentPlan==='contado'?totalUsdt:(paymentPlan==='credito'?totalUsdt/3:0))}</span>
-          <span id="amountToPayBs" style="display:block; font-size: 13px; color: var(--muted); font-weight: 500;">${fmtBs((paymentPlan==='contado'?totalUsdt:(paymentPlan==='credito'?totalUsdt/3:0)) * (bcvRate||0))}</span>
+          <span id="amountToPay" style="display:block; font-size: 20px;">${fmtPrice(paymentPlan==='contado'?totalUsdt:(paymentPlan==='credito'?totalUsdt/3:0))}</span>
+          <span id="amountToPayBs" style="display:block; font-size: 13px; color: var(--muted); font-weight: 500;">${fmtPriceReference(paymentPlan==='contado'?totalUsdt:(paymentPlan==='credito'?totalUsdt/3:0))}</span>
         </div>
       </div>
     </div>
@@ -1419,11 +1462,11 @@ function updateCheckoutTotal() {
     if (minSpan) minSpan.textContent = fmtBs(totalBs * 0.30);
   }
   if(document.getElementById('amountToPay')) {
-    let html = fmtUSD(totals.amountToPay);
+    let html = fmtPrice(totals.amountToPay);
     if (currentDiscount > 0) html += ` <span style="font-size:12px; color:var(--success);">(-${currentDiscount}%)</span>`;
-    if (totals.giftApplied > 0) html += ` <span style="font-size:12px; color:var(--success);">(gift cards: -$${totals.giftApplied.toFixed(2)})</span>`;
+    if (totals.giftApplied > 0) html += ` <span style="font-size:12px; color:var(--success);">(gift cards: -${fmtPrice(totals.giftApplied)})</span>`;
     document.getElementById('amountToPay').innerHTML = html;
-    if(document.getElementById('amountToPayBs')) document.getElementById('amountToPayBs').textContent = fmtBs(totals.amountToPay * bcvRate);
+    if(document.getElementById('amountToPayBs')) document.getElementById('amountToPayBs').textContent = fmtPriceReference(totals.amountToPay);
   }
 }
 
@@ -1575,6 +1618,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('year').textContent = new Date().getFullYear();
   
   await fetchBCVRate(); 
+  if(displayCurrency === 'BS' && !bcvRate) displayCurrency = 'USD';
+  updateCurrencyToggle();
   
   // Chequear modo mantenimiento ANTES de cargar la tienda
   try {

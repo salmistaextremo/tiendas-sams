@@ -32,6 +32,8 @@ comprobantes, pedidos, abonos y PWA se conservan.
 - **Modales:** radio 28 px, sombra profunda, cierre circular y fondo con blur.
 - **Navegación inferior:** barra completa de 72 px, fondo blanco translúcido,
   borde superior y estado activo en negro/amarillo.
+- **Cabecera de tienda:** botón circular negro **USD/Bs** y botón de carrito en
+  píldora negra con bolsa amarilla y contador blanco.
 - **Cabeceras:** fondo cálido translúcido y borde inferior en la tienda, portal
   y administrador.
 - **Estados:** foco visible azul de 3 px y respeto a `prefers-reduced-motion`.
@@ -58,6 +60,19 @@ comprobantes, pedidos, abonos y PWA se conservan.
   - se mantienen nota, cantidad, stock real y estados de talla agotada.
 - Reseñas existentes conservan su contenido real; solo se armonizó su tarjeta.
 - La cabecera y la navegación inferior usan el mismo lenguaje que la maqueta.
+
+### Selector USD/Bs de la cabecera
+
+- Botón circular negro con texto amarillo: muestra **USD** por defecto y
+  cambia a **Bs** al pulsarlo; un segundo clic vuelve a USD.
+- El cambio es inmediato y actualiza las tarjetas, el precio del modal, el
+  carrito y el checkout (importes de cuotas, total, pagar ahora y referencias).
+- Usa la tasa BCV cargada al iniciar (`fetchBCVRate`), la misma que se muestra
+  como referencia en el carrito. Si la tasa no está disponible, avisa y no
+  cambia la moneda.
+- La preferencia se guarda en `localStorage` (`sams_display_currency`).
+- Si el checkout está abierto, pide cerrarlo antes de cambiar de moneda para no
+  perder los campos ya ingresados.
 
 ## Portal (`portal.html`)
 
@@ -98,6 +113,8 @@ Pruebas en Edge headless con emulación móvil real (390 × 844):
 | Modal de producto | Imagen `object-fit: contain`, título real |
 | Zoom de imagen | Abre visor; Escape cierra solo el visor; segundo Escape cierra el modal |
 | Búsqueda con acento | «Pantal» encuentra el producto correcto |
+| Selector de moneda | USD → Bs → USD; `$ 15.50` → `Bs 14.708,98` con la tasa real |
+| Botones de cabecera | USD circular negro y carrito negro con bolsa amarilla/contador blanco |
 | Errores de JavaScript en las pruebas | Ninguno |
 
 La validación se hizo contra la estación local con datos reales de Supabase.

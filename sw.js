@@ -1,9 +1,9 @@
 /**
  * Tiendas Sam's — Service Worker
- * Versión: v10 (2026-12) - Sistema visual unificado y caché de seguridad
+ * Versión: v11 (2026-12) - Selector USD/Bs y caché de seguridad
  */
 
-const CACHE_NAME = 'tiendas-sams-v10';
+const CACHE_NAME = 'tiendas-sams-v11';
 
 const PRECACHE_ASSETS = [
   '/',

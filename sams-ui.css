@@ -131,6 +131,48 @@ select{color:var(--text);}
 }
 .header-icon:hover{background:var(--soft)!important;}
 .header-icon svg{width:20px;height:20px;stroke:var(--text);}
+.currency-toggle{
+  display:grid;
+  place-items:center;
+  width:48px;
+  height:48px;
+  flex:0 0 auto;
+  border:1px solid var(--text);
+  border-radius:50%;
+  background:var(--text);
+  color:var(--accent);
+  font-size:12px;
+  font-weight:800;
+  letter-spacing:.01em;
+  line-height:1;
+  transition:background .2s ease,transform .2s ease;
+}
+.currency-toggle:hover{background:#2b2b2b;transform:translateY(-1px);}
+.currency-toggle[aria-pressed="true"]{background:var(--text);color:var(--accent);}
+.header-cart-btn{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-width:76px;
+  height:48px;
+  padding:0 16px;
+  border:1px solid var(--text);
+  border-radius:999px;
+  background:var(--text);
+  color:#fff;
+  transition:background .2s ease,transform .2s ease;
+}
+.header-cart-btn:hover{background:#2b2b2b;transform:translateY(-1px);}
+.header-cart-btn svg{width:20px;height:20px;flex:0 0 auto;stroke:var(--accent);}
+.header-cart-count{
+  min-width:13px;
+  color:#fff;
+  font-size:13px;
+  font-weight:800;
+  line-height:1;
+  text-align:center;
+}
 
 .bottom-nav{
   left:0!important;
@@ -607,6 +649,9 @@ select{color:var(--text);}
   .product-card .product-price{font-size:16px;}
   .product-add-btn{font-size:11px;padding:8px 8px;}
   .section-head h2{font-size:22px!important;}
+  .currency-toggle{width:44px;height:44px;font-size:11px;}
+  .header-cart-btn{height:44px;min-width:66px;padding:0 12px;gap:6px;}
+  .header-cart-btn svg{width:19px;height:19px;}
   .admin-main{padding:24px 16px!important;}
   .admin-title{font-size:30px!important;}
   .admin-sub{margin-bottom:22px!important;}
@@ -620,6 +665,9 @@ select{color:var(--text);}
   .dash-header{align-items:flex-start;gap:12px;}
   .tabs{padding:5px!important;border-radius:22px!important;display:flex!important;width:100%!important;}
   .tab{padding:10px 14px!important;font-size:13px!important;}
+}
+@media(max-width:360px){
+  .header-account-btn{display:none!important;}
 }
 @media(max-width:480px){
   .hero-card{min-height:430px!important;}
