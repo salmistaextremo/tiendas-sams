@@ -542,8 +542,8 @@ select{color:var(--text);}
 .portal-window{
   display:flex;
   flex-direction:column;
-  width:min(980px,100%);
-  height:min(92dvh,900px);
+  width:min(440px,100%);
+  height:min(90dvh,860px);
   overflow:hidden;
   border:1px solid rgba(255,255,255,.15);
   border-radius:28px;

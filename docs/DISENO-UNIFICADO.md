@@ -38,6 +38,10 @@ comprobantes, pedidos, abonos y PWA se conservan.
   abren el portal en una ventana centrada con cabecera propia y cierre por ✕,
   clic fuera o Escape. Dentro se conserva el portal real, con su login y sus
   pedidos. El iframe solo puede incrustarse desde el mismo dominio.
+- **Ventana vertical:** el modal del portal mide 440 px de ancho por hasta
+  860 px de alto en escritorio (más alto que ancho), de modo que el portal
+  interno usa su diseño móvil. En móvil ocupa el ancho disponible y casi toda
+  la altura de la pantalla.
 - **Contador inferior:** el botón «Carrito» de la navegación móvil muestra un
   badge amarillo con la cantidad de unidades cuando hay productos; se oculta en
   cero y se actualiza junto con el contador de la cabecera.

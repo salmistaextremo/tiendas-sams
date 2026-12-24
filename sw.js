@@ -1,9 +1,9 @@
 /**
  * Tiendas Sam's — Service Worker
- * Versión: v16 (2026-12) - Portal modal y contador inferior del carrito
+ * Versión: v17 (2026-12) - Portal modal vertical y contador inferior del carrito
  */
 
-const CACHE_NAME = 'tiendas-sams-v16';
+const CACHE_NAME = 'tiendas-sams-v17';
 
 const PRECACHE_ASSETS = [
   '/',
