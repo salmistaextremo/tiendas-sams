@@ -1,9 +1,9 @@
 /**
  * Tiendas Sam's — Service Worker
- * Versión: v15 (2026-12) - Hero cuadrado y caché de seguridad
+ * Versión: v18 (2026-12) - Portal sin logo sobre la imagen y caché de seguridad
  */
 
-const CACHE_NAME = 'tiendas-sams-v15';
+const CACHE_NAME = 'tiendas-sams-v18';
 
 const PRECACHE_ASSETS = [
   '/',

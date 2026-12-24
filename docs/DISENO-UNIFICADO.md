@@ -34,6 +34,19 @@ comprobantes, pedidos, abonos y PWA se conservan.
   borde superior y estado activo en negro/amarillo.
 - **Cabecera de tienda:** botón circular negro **USD/Bs** y botón de carrito en
   píldora negra con bolsa amarilla y contador blanco.
+- **Portal en modal:** «Mi cuenta», «Pedidos», «Perfil» y los enlaces de cuenta
+  abren el portal en una ventana centrada con cabecera propia y cierre por ✕,
+  clic fuera o Escape. Dentro se conserva el portal real, con su login y sus
+  pedidos. El iframe solo puede incrustarse desde el mismo dominio.
+- **Ventana vertical:** el modal del portal mide 440 px de ancho por hasta
+  860 px de alto en escritorio (más alto que ancho), de modo que el portal
+  interno usa su diseño móvil. En móvil ocupa el ancho disponible y casi toda
+  la altura de la pantalla.
+- La pantalla de acceso del portal ya no muestra el logo superpuesto sobre la
+  imagen; la cabecera del modal conserva el icono y el nombre de Tiendas Sam's.
+- **Contador inferior:** el botón «Carrito» de la navegación móvil muestra un
+  badge amarillo con la cantidad de unidades cuando hay productos; se oculta en
+  cero y se actualiza junto con el contador de la cabecera.
 - **Cabeceras:** fondo cálido translúcido y borde inferior en la tienda, portal
   y administrador.
 - **Estados:** foco visible azul de 3 px y respeto a `prefers-reduced-motion`.
@@ -147,6 +160,7 @@ Pruebas en Edge headless con emulación móvil real (390 × 844):
 | Permisos de vendedor | Solo Pedidos, Abonos y Descargar reporte |
 | KPIs móviles (486 px) | 3 columnas; primera tarjeta a todo el ancho; las otras tres en la misma fila (145 px cada una) |
 | Tarjetas colapsables en móvil | Reseñas y envíos: 78 px cerradas, una abre sus campos y las demás siguen cerradas; en escritorio las columnas siguen visibles |
+| Portal como modal | Abre desde la cabecera y la navegación inferior, iframe interno, cierre por fondo/Escape, contador inferior sincronizado |
 | Errores de JavaScript en las pruebas | Ninguno |
 
 La validación se hizo contra la estación local con datos reales de Supabase.
