@@ -42,6 +42,8 @@ comprobantes, pedidos, abonos y PWA se conservan.
   860 px de alto en escritorio (más alto que ancho), de modo que el portal
   interno usa su diseño móvil. En móvil ocupa el ancho disponible y casi toda
   la altura de la pantalla.
+- La pantalla de acceso del portal ya no muestra el logo superpuesto sobre la
+  imagen; la cabecera del modal conserva el icono y el nombre de Tiendas Sam's.
 - **Contador inferior:** el botón «Carrito» de la navegación móvil muestra un
   badge amarillo con la cantidad de unidades cuando hay productos; se oculta en
   cero y se actualiza junto con el contador de la cabecera.
