@@ -1,9 +1,9 @@
 /**
  * Tiendas Sam's — Service Worker
- * Versión: v15 (2026-12) - Hero cuadrado y caché de seguridad
+ * Versión: v16 (2026-12) - Portal modal y contador inferior del carrito
  */
 
-const CACHE_NAME = 'tiendas-sams-v15';
+const CACHE_NAME = 'tiendas-sams-v16';
 
 const PRECACHE_ASSETS = [
   '/',

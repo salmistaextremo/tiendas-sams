@@ -462,7 +462,7 @@
       
       <div class="header-right">
         <div class="header-icons">
-          <button type="button" onclick="window.location.href='/portal.html'" class="header-icon header-account-btn" aria-label="Mi cuenta">
+          <button type="button" onclick="openPortalModal()" class="header-icon header-account-btn" aria-label="Mi cuenta" aria-haspopup="dialog">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
           </button>
           <button type="button" id="currencyToggle" class="currency-toggle" onclick="toggleDisplayCurrency()" aria-label="Cambiar moneda a bolívares" aria-pressed="false" title="Cambiar moneda">
@@ -561,15 +561,16 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
       <span>Tienda</span>
     </button>
-    <button class="nav-item" onclick="window.location.href='/portal.html'">
+    <button class="nav-item" onclick="openPortalModal()" aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
       <span>Pedidos</span>
     </button>
-    <button class="nav-item" onclick="openCart(); setActiveNav(this);">
+    <button class="nav-item" id="bottomCartButton" onclick="openCart(); setActiveNav(this);">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
+      <span class="bottom-cart-count" id="bottomCartCount" aria-hidden="true" hidden>0</span>
       <span>Carrito</span>
     </button>
-    <button class="nav-item" onclick="window.location.href='/portal.html'">
+    <button class="nav-item" onclick="openPortalModal()" aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
       <span>Perfil</span>
     </button>
@@ -590,6 +591,26 @@
     <img id="photoLightboxImage" alt="Foto ampliada del producto">
   </div>
   <div class="modal-wrap" id="checkoutModal" onclick="closeCheckout(event)"><div class="modal checkout" id="checkoutModalInner" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle"></div></div>
+
+  <!-- PORTAL DE CLIENTE EN MODAL -->
+  <div class="modal-wrap portal-modal-wrap" id="portalModal" onclick="closePortalModal(event)" aria-hidden="true">
+    <div class="portal-window" role="dialog" aria-modal="true" aria-labelledby="portalWindowTitle">
+      <div class="portal-window-bar">
+        <div class="portal-window-brand">
+          <img src="https://zxhufobqfxmbjpneyiam.supabase.co/storage/v1/object/public/brand-assets/icon-192.png" alt="" class="portal-window-icon">
+          <div>
+            <span class="portal-window-eyebrow">Tiendas Sam's</span>
+            <h2 class="portal-window-title" id="portalWindowTitle">Mi cuenta</h2>
+          </div>
+        </div>
+        <button type="button" class="portal-window-close" id="portalWindowClose" onclick="closePortalModal()" aria-label="Cerrar mi cuenta">✕</button>
+      </div>
+      <div class="portal-frame-shell">
+        <iframe id="portalFrame" class="portal-frame" title="Mi cuenta de Tiendas Sam's" loading="lazy"></iframe>
+        <div class="portal-frame-loader" id="portalFrameLoader"><span class="portal-loader-spinner" aria-hidden="true"></span><span>Cargando tu cuenta…</span></div>
+      </div>
+    </div>
+  </div>
 
   <!-- MODAL DE AUTENTICACIÓN EN TIENDA -->
   <div class="modal-wrap" id="authModal" onclick="if(event.target.id==='authModal') closeAuthModal()">
@@ -1100,7 +1121,15 @@ function addToCart(product, variant, qty, note = ""){
 
 function renderCart(){
   localStorage.setItem('sams_cart_v2', JSON.stringify(cart));
-  document.getElementById('cartCount').textContent = cart.reduce((s,i)=>s+i.qty,0);
+  const totalQty = cart.reduce((s,i)=>s+i.qty,0);
+  document.getElementById('cartCount').textContent = totalQty;
+  const bottomCount = document.getElementById('bottomCartCount');
+  if(bottomCount) {
+    bottomCount.textContent = totalQty;
+    bottomCount.hidden = totalQty === 0;
+  }
+  const bottomCartButton = document.getElementById('bottomCartButton');
+  if(bottomCartButton) bottomCartButton.setAttribute('aria-label', totalQty > 0 ? `Abrir carrito, ${totalQty} ${totalQty === 1 ? 'producto' : 'productos'}` : 'Abrir carrito');
   const body = document.getElementById('cartBody'), foot = document.getElementById('cartFoot');
   
   if(cart.length === 0){ body.innerHTML = `<div class="empty-state"><div class="empty-icon">🛒</div><h3 class="empty-title">Carrito vacío</h3><button class="btn-primary" onclick="closeCart()" style="margin-top:16px;">Ver Productos</button></div>`; foot.innerHTML = ''; return; }
@@ -1803,10 +1832,48 @@ window.addEventListener('DOMContentLoaded', () => {
   setTimeout(showInstallBanner, 1800);
 });
 
+let portalModalLastFocus = null;
+function openPortalModal(){
+  const modal = document.getElementById('portalModal');
+  const frame = document.getElementById('portalFrame');
+  if(!modal || !frame) return;
+  if(!frame.getAttribute('src')) frame.src = '/portal.html?embed=1';
+  portalModalLastFocus = document.activeElement;
+  modal.classList.add('open');
+  modal.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('portal-modal-open');
+  setTimeout(() => document.getElementById('portalWindowClose')?.focus(), 20);
+}
+function closePortalModal(e){
+  if(e && e.target.id !== 'portalModal') return;
+  const modal = document.getElementById('portalModal');
+  if(!modal || !modal.classList.contains('open')) return;
+  modal.classList.remove('open');
+  modal.setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('portal-modal-open');
+  if(portalModalLastFocus && typeof portalModalLastFocus.focus === 'function') portalModalLastFocus.focus();
+  portalModalLastFocus = null;
+}
+window.addEventListener('message', event => {
+  if(event.origin !== window.location.origin) return;
+  if(event.data && event.data.type === 'sams-close-portal') closePortalModal();
+});
+document.addEventListener('click', event => {
+  const link = event.target.closest?.('a[href="/portal.html"]');
+  if(!link) return;
+  event.preventDefault();
+  openPortalModal();
+});
+document.getElementById('portalFrame')?.addEventListener('load', () => {
+  const loader = document.getElementById('portalFrameLoader');
+  if(loader) loader.hidden = true;
+});
+
 document.addEventListener('keydown', event => {
   if(event.key !== 'Escape') return;
   if(document.getElementById('photoLightbox').classList.contains('open')){ closePhotoLightbox(); return; }
   if(document.getElementById('installGuideModal').classList.contains('open')){ closeInstallGuide(); return; }
+  if(document.getElementById('portalModal').classList.contains('open')){ closePortalModal(); return; }
   if(document.getElementById('productModal').classList.contains('open')){ closeProduct(); return; }
   if(document.getElementById('checkoutModal').classList.contains('open')){ closeCheckout(); return; }
   if(document.getElementById('authModal').classList.contains('open')){ closeAuthModal(); return; }

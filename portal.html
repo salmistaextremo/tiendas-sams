@@ -1377,6 +1377,16 @@ async function submitReview() {
   }
 }
 
+if(window.self !== window.top) {
+  document.documentElement.classList.add('portal-embedded');
+  document.addEventListener('click', event => {
+    const link = event.target.closest?.('a[href="/"], a[href="/index.html"]');
+    if(!link) return;
+    event.preventDefault();
+    window.parent.postMessage({ type: 'sams-close-portal' }, window.location.origin);
+  });
+}
+
 checkSession();
 
 if ('serviceWorker' in navigator) {
