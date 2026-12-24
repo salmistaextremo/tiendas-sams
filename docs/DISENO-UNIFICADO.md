@@ -43,6 +43,8 @@ comprobantes, pedidos, abonos y PWA se conservan.
 - Hero oscuro con imagen real del catálogo, etiqueta en píldora amarilla, CTA en
   píldora y nuevas etiquetas informativas: envío gratis desde $50, pago en Bs o
   USDT y envíos nacionales.
+- La cabecera de navegación y el hero son rectangulares, sin bordes redondeados,
+  tanto en escritorio como en móvil.
 - Categorías ahora son píldoras blancas; la activa se muestra en amarillo.
 - Se corrigió el scroll horizontal: en móvil el carrusel de categorías empieza
   en «Todo».
@@ -148,6 +150,19 @@ Pruebas en Edge headless con emulación móvil real (390 × 844):
 | Errores de JavaScript en las pruebas | Ninguno |
 
 La validación se hizo contra la estación local con datos reales de Supabase.
+
+## Publicación en producción
+
+- Pull Request #5 fusionado en `main`.
+- Commit de fusión: `1bcfd8423721f7ffcdea17d38f19c1c0481e72b8`.
+- Vercel marcó como Ready los dos proyectos.
+- Verificado en `https://tiendas-sams.vercel.app/`:
+  - Tienda con `sams-ui.css`, Inter, selector USD/Bs y botones de cabecera.
+  - `admin.html` con menú lateral y decoración de tarjetas colapsables.
+  - `portal.html` con Inter y la hoja compartida.
+  - `prototipo.html` con imagen ampliable y visor de foto.
+  - `sw.js` con `tiendas-sams-v14` y `sams-ui.css` precacheado.
+- `is_maintenance=false`: la tienda continúa abierta.
 
 ## Pendiente
 

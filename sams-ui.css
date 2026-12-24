@@ -117,6 +117,7 @@ select{color:var(--text);}
 /* ---------- Header / navegación ---------- */
 .header{
   border-bottom:1px solid var(--border)!important;
+  border-radius:0!important;
   background:rgba(252,251,248,.95)!important;
   -webkit-backdrop-filter:blur(12px);
   backdrop-filter:blur(12px);
@@ -200,7 +201,7 @@ select{color:var(--text);}
   flex-wrap:wrap;
   gap:16px;
   min-height:420px!important;
-  border-radius:28px!important;
+  border-radius:0!important;
   box-shadow:0 18px 50px rgba(17,17,17,.14);
 }
 .hero-gradient{

@@ -1,9 +1,9 @@
 /**
  * Tiendas Sam's — Service Worker
- * Versión: v14 (2026-12) - Tarjetas colapsables del administrador y caché de seguridad
+ * Versión: v15 (2026-12) - Hero cuadrado y caché de seguridad
  */
 
-const CACHE_NAME = 'tiendas-sams-v14';
+const CACHE_NAME = 'tiendas-sams-v15';
 
 const PRECACHE_ASSETS = [
   '/',
